@@ -29,7 +29,7 @@ def load_functions_definition(path: Path) -> list[FunctionDefinition]:
     return [FunctionDefinition.model_validate(item) for item in raw_data]
 
 
-def main():
+def main() -> None:
     path = Path("data/input/functions_definition.json")
     functions = load_functions_definition(path)
 
