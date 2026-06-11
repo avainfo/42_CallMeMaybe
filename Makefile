@@ -1,24 +1,27 @@
-all: init run clean
+.PHONY: all init install run debug clean lint lint-strict
 
-init:
-	python3 -m venv .venv
-	python3 -m pip install -r requirements.txt
+all: run
 
-run: init
-	python3 main.py
+init: install
 
-debug:
-	PYTHONPATH=src python3 -m pdb a_maze_ing.py config.txt
+install:
+	uv sync
+
+run: install
+	uv run python -m src
+
+debug: install
+	uv run python -m pdb -m src
 
 clean:
-	rm -rf .venv
-	find . -type d -name "__pycache__" -exec rm -rf {} +
-	rm -rf .mypy_cache .pytest_cache .ruff_cache dist build *.egg-info
+	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
+	rm -rf .mypy_cache .pytest_cache .ruff_cache
+	rm -rf data/output
 
-lint:
-	flake8 .
-	mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-def
+lint: install
+	uv run flake8 .
+	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
-lint-strict:
-	flake8 .
-	mypy . --strict
+lint-strict: install
+	uv run flake8 .
+	uv run mypy . --strict
