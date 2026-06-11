@@ -30,8 +30,8 @@ def load_functions_definition(path: Path) -> list[FunctionDefinition]:
 
 
 def main():
-    print("Hello world")
-    functions = load_functions_definition(Path("data/input/functions_definition.json"))
+    path = Path("data/input/functions_definition.json")
+    functions = load_functions_definition(path)
 
     for function in functions:
         print(function.name)
