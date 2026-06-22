@@ -1,4 +1,4 @@
-"""Data models for CallMeMaybe."""
+"""Pydantic models used by the CallMeMaybe pipeline."""
 
 from typing import Literal
 
@@ -36,7 +36,7 @@ class FunctionDefinition(BaseModel):
 
 
 class InputPrompt(BaseModel):
-    """Input prompt to process."""
+    """Natural-language prompt to process."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -44,7 +44,7 @@ class InputPrompt(BaseModel):
 
 
 class FunctionCallResult(BaseModel):
-    """Result produced by the function calling pipeline."""
+    """Structured function call produced for one prompt."""
 
     model_config = ConfigDict(extra="forbid")
 

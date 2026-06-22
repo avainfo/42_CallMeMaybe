@@ -1,89 +1,150 @@
+"""Command-line entrypoint for the CallMeMaybe project."""
+
 import argparse
-import json
+import sys
 from pathlib import Path
-from typing import Literal
+from typing import Sequence, cast
 
-from pydantic import BaseModel
+from src.helpers.file_helper import (
+    load_functions_definition,
+    load_input_prompts,
+    write_results,
+)
+from src.utils.models import (
+    FunctionCallResult,
+    FunctionDefinition,
+    InputPrompt,
+    JsonType,
+    JsonValue,
+)
 
-from src.helpers.file_helper import check_file, create_file
-
-JsonType = Literal["string", "number", "boolean"]
-
-
-class ParameterDefinition(BaseModel):
-    type: JsonType
-
-
-class ReturnDefinition(BaseModel):
-    type: JsonType
-
-
-class FunctionDefinition(BaseModel):
-    name: str
-    description: str
-    parameters: dict[str, ParameterDefinition]
-    returns: ReturnDefinition
+DEFAULT_FUNCTIONS_PATH = "data/input/functions_definition.json"
+DEFAULT_INPUT_PATH = "data/input/function_calling_tests.json"
+DEFAULT_OUTPUT_PATH = "data/output/function_calling_results.json"
 
 
-def load_functions_definition(path: Path) -> list[FunctionDefinition]:
-    with path.open("r", encoding="utf-8") as file:
-        raw_data = json.load(file)
+def parse_args(argv: Sequence[str] | None = None) -> tuple[Path, Path, Path]:
+    """Parse command-line arguments.
 
-    return [FunctionDefinition.model_validate(item) for item in raw_data]
+    Args:
+        argv: Optional argument list, mostly useful for tests.
 
-
-def main() -> None:
+    Returns:
+        The function definition, input, and output paths.
+    """
     parser = argparse.ArgumentParser(
-        description=(
-            "Run CallMeMaybe, a constrained function-calling "
-            + "pipeline that reads function definitions and input "
-            + "prompts, selects the appropriate function, generates "
-            + "valid arguments, and writes the results to a JSON output file."
-        )
+        description="Translate natural-language prompts into function calls."
     )
     parser.add_argument(
         "--functions_definition",
-        type=str,
-        default="data/input/functions_definition.json",
-        help=(
-            "Path to the JSON file containing the available function "
-            + "definitions. Defaults to data/input/functions_definition.json."
-        ),
+        default=DEFAULT_FUNCTIONS_PATH,
+        help="Path to the available function definitions JSON file.",
     )
     parser.add_argument(
         "--input",
-        type=str,
-        default="data/input/function_calling_tests.json",
-        help=(
-            "Path to the JSON file containing the input prompts to process. "
-            + "Defaults to data/input/function_calling_tests.json."
-        ),
+        default=DEFAULT_INPUT_PATH,
+        help="Path to the input prompts JSON file.",
     )
     parser.add_argument(
         "--output",
-        type=str,
-        default="data/output/function_calling_results.json",
-        help=(
-            "Path where the generated function-calling results will be "
-            + "written as JSON. Defaults to "
-            "data/output/function_calling_results.json."
-        ),
+        default=DEFAULT_OUTPUT_PATH,
+        help="Path where the output JSON file will be written.",
     )
 
-    _args = parser.parse_args()
+    args = parser.parse_args(argv)
+    functions_path = Path(cast(str, args.functions_definition))
+    input_path = Path(cast(str, args.input))
+    output_path = Path(cast(str, args.output))
+    return functions_path, input_path, output_path
 
-    print(_args)
 
-    print("FunctionDefinition:", check_file(_args.functions_definition))
-    print("Input:", check_file(_args.input))
-    print("Output:", check_file(_args.output))
+def default_value_for_type(json_type: JsonType) -> JsonValue:
+    """Return a schema-valid placeholder value for a JSON type.
 
-    create_file(_args.output)
-    #
-    # path = Path("data/input/functions_definition.json")
-    # functions = load_functions_definition(path)
-    #
-    # for function in functions:
-    #     print(function.name)
-    #     print(function.description)
-    #     print(function.parameters)
+    Args:
+        json_type: Type declared in the function definition.
+
+    Returns:
+        A placeholder value matching the expected type.
+    """
+    if json_type == "string":
+        return ""
+    if json_type == "number":
+        return 0.0
+    return False
+
+
+def build_placeholder_result(
+    prompt: InputPrompt,
+    function: FunctionDefinition,
+) -> FunctionCallResult:
+    """Build a temporary schema-valid result for one prompt.
+
+    This is only a pipeline placeholder. The real LLM selection and argument
+    extraction will replace this function later.
+
+    Args:
+        prompt: Input prompt being processed.
+        function: Temporary selected function definition.
+
+    Returns:
+        A schema-valid function call result.
+    """
+    parameters = {
+        name: default_value_for_type(parameter.type)
+        for name, parameter in function.parameters.items()
+    }
+    return FunctionCallResult(
+        prompt=prompt.prompt,
+        name=function.name,
+        parameters=parameters,
+    )
+
+
+def build_placeholder_results(
+    functions: list[FunctionDefinition],
+    prompts: list[InputPrompt],
+) -> list[FunctionCallResult]:
+    """Build temporary results for all prompts.
+
+    Args:
+        functions: Available function definitions.
+        prompts: Input prompts to process.
+
+    Returns:
+        One placeholder result per prompt.
+
+    Raises:
+        RuntimeError: If no function definition is available.
+    """
+    if not functions:
+        raise RuntimeError("No function definition available")
+
+    selected_function = functions[0]
+    return [build_placeholder_result(p, selected_function) for p in prompts]
+
+
+def run(argv: Sequence[str] | None = None) -> None:
+    """Run the current CallMeMaybe pipeline.
+
+    Args:
+        argv: Optional argument list, mostly useful for tests.
+    """
+    functions_path, input_path, output_path = parse_args(argv)
+    functions = load_functions_definition(functions_path)
+    prompts = load_input_prompts(input_path)
+    results = build_placeholder_results(functions, prompts)
+    write_results(output_path, results)
+
+
+def main() -> None:
+    """Execute the program and report user-facing errors cleanly."""
+    try:
+        run()
+    except RuntimeError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        raise SystemExit(1) from error
+
+
+if __name__ == "__main__":
+    main()
