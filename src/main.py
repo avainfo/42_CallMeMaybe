@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src.helpers.file_helper import check_file
+from src.helpers.file_helper import check_file, create_file
 
 JsonType = Literal["string", "number", "boolean"]
 
@@ -78,6 +78,8 @@ def main() -> None:
     print("Input:", check_file(_args.input))
     print("Output:", check_file(_args.output))
 
+    create_file(_args.output)
+    #
     # path = Path("data/input/functions_definition.json")
     # functions = load_functions_definition(path)
     #
