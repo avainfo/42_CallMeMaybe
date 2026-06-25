@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-import llm_sdk
+from llm_sdk import Small_LLM_Model  # type: ignore[attr-defined]
 
 
 class LLMClient:
@@ -15,7 +15,7 @@ class LLMClient:
 
     def __init__(self) -> None:
         """Load the SDK model."""
-        self._model: Any = llm_sdk.Small_LLM_Model()
+        self._model: Any = Small_LLM_Model()
         self._vocabulary: dict[str, Any] | None = None
 
     def encode(self, text: str) -> list[int]:
@@ -167,7 +167,8 @@ class LLMClient:
 
             return result
 
-        raise RuntimeError(f"Unsupported encoded value type: {type(value).__name__}")
+        valueType = type(value).__name__
+        raise RuntimeError(f"Unsupported encoded value type: {valueType}")
 
     def _to_numpy(self, value: object) -> NDArray[np.float64]:
         """Convert SDK tensor-like values to a NumPy array.
@@ -248,3 +249,55 @@ class LLMClient:
 
         self._vocabulary = raw_vocabulary
         return raw_vocabulary
+
+    def log_probability_of_continuation(
+        self,
+        prompt: str,
+        continuation: str,
+    ) -> float:
+        """Score how likely a continuation is after a prompt.
+
+        Args:
+            prompt: Context already given to the model.
+            continuation: Candidate text to score.
+
+        Returns:
+            Average log probability of the continuation.
+        """
+        current_ids = self.encode(prompt)
+        continuation_ids = self.encode(continuation)
+
+        if not continuation_ids:
+            return float("-inf")
+
+        score = 0.0
+
+        for token_id in continuation_ids:
+            logits = self.get_logits(current_ids)
+            next_token_logits = self._last_token_logits(logits)
+
+            if token_id >= len(next_token_logits):
+                return float("-inf")
+
+            log_probs = self._log_softmax(next_token_logits)
+            score += float(log_probs[token_id])
+            current_ids.append(token_id)
+
+        return score / len(continuation_ids)
+
+    def _log_softmax(
+        self,
+        logits: NDArray[np.float64],
+    ) -> NDArray[np.float64]:
+        """Compute log softmax with NumPy.
+
+        Args:
+            logits: Raw logits for the next token.
+
+        Returns:
+            Log probabilities.
+        """
+        max_logit = float(np.max(logits))
+        shifted = logits - max_logit
+        log_sum = float(np.log(np.sum(np.exp(shifted))))
+        return shifted - log_sum

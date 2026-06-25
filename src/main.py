@@ -11,6 +11,7 @@ from src.helpers.file_helper import (
     write_results,
 )
 from src.llm.client import LLMClient
+from src.llm.selector import select_function
 from src.utils.models import (
     FunctionCallResult,
     FunctionDefinition,
@@ -125,6 +126,35 @@ def build_placeholder_results(
     return [build_placeholder_result(p, selected_function) for p in prompts]
 
 
+def build_llm_selected_results(
+    functions: list[FunctionDefinition],
+    prompts: list[InputPrompt],
+    client: LLMClient,
+) -> list[FunctionCallResult]:
+    """Build results by selecting the function with the LLM.
+
+    Args:
+        functions: Available function definitions.
+        prompts: Input prompts to process.
+        client: LLM client.
+
+    Returns:
+        One result per prompt.
+    """
+    results: list[FunctionCallResult] = []
+
+    for prompt in prompts:
+        selected_function = select_function(
+            client,
+            prompt.prompt,
+            functions,
+        )
+        result = build_placeholder_result(prompt, selected_function)
+        results.append(result)
+
+    return results
+
+
 def run(argv: Sequence[str] | None = None) -> None:
     """Run the current CallMeMaybe pipeline.
 
@@ -134,7 +164,8 @@ def run(argv: Sequence[str] | None = None) -> None:
     functions_path, input_path, output_path = parse_args(argv)
     functions = load_functions_definition(functions_path)
     prompts = load_input_prompts(input_path)
-    results = build_placeholder_results(functions, prompts)
+    client = LLMClient()
+    results = build_llm_selected_results(functions, prompts, client)
     write_results(output_path, results)
 
 
@@ -148,7 +179,6 @@ def main() -> None:
     """Execute the program and report user-facing errors cleanly."""
     try:
         run()
-        run_llm_smoke_test()
     except RuntimeError as error:
         print(f"Error: {error}", file=sys.stderr)
         raise SystemExit(1) from error
