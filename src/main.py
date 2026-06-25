@@ -10,6 +10,7 @@ from src.helpers.file_helper import (
     load_input_prompts,
     write_results,
 )
+from src.llm.client import LLMClient
 from src.utils.models import (
     FunctionCallResult,
     FunctionDefinition,
@@ -137,10 +138,17 @@ def run(argv: Sequence[str] | None = None) -> None:
     write_results(output_path, results)
 
 
+def run_llm_smoke_test() -> None:
+    """Run a temporary LLM smoke test."""
+    client = LLMClient()
+    client.smoke_test("What is the sum of 2 and 3? Answer:")
+
+
 def main() -> None:
     """Execute the program and report user-facing errors cleanly."""
     try:
         run()
+        run_llm_smoke_test()
     except RuntimeError as error:
         print(f"Error: {error}", file=sys.stderr)
         raise SystemExit(1) from error
