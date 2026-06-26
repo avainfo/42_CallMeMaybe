@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from typing import Sequence, cast
 
+from src.arguments.extractor import extract_parameters
 from src.helpers.file_helper import (
     load_functions_definition,
     load_input_prompts,
@@ -131,7 +132,7 @@ def build_llm_selected_results(
     prompts: list[InputPrompt],
     client: LLMClient,
 ) -> list[FunctionCallResult]:
-    """Build results by selecting the function with the LLM.
+    """Build results by selecting functions and extracting parameters.
 
     Args:
         functions: Available function definitions.
@@ -149,7 +150,15 @@ def build_llm_selected_results(
             prompt.prompt,
             functions,
         )
-        result = build_placeholder_result(prompt, selected_function)
+        parameters = extract_parameters(
+            prompt.prompt,
+            selected_function,
+        )
+        result = FunctionCallResult(
+            prompt=prompt.prompt,
+            name=selected_function.name,
+            parameters=parameters,
+        )
         results.append(result)
 
     return results
