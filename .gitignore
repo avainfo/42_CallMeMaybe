@@ -1,6 +1,13 @@
 data/output/
+.cache/
+.huggingface/
+*.safetensors
+*.bin
+*.pt
+*.pth
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
 .venv/
-__pycache__
+__pycache__/
+*.py[cod]

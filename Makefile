@@ -1,27 +1,18 @@
-.PHONY: all init install run debug clean lint lint-strict
-
-all: run
-
-init: install
+.PHONY: install run debug clean lint
 
 install:
 	uv sync
 
-run: install
+run:
 	uv run python -m src
 
-debug: install
+debug:
 	uv run python -m pdb -m src
 
 clean:
 	find . -type d -name "__pycache__" -prune -exec rm -rf {} +
-	rm -rf .mypy_cache .pytest_cache .ruff_cache
-	rm -rf data/output
+	rm -rf .mypy_cache .pytest_cache .ruff_cache data/output
 
-lint: install
+lint:
 	uv run flake8 .
 	uv run mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
-
-lint-strict: install
-	uv run flake8 .
-	uv run mypy . --strict
