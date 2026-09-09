@@ -20,6 +20,13 @@ Function selection uses the LLM. Argument extraction is not full constrained
 decoding yet; it is a controlled V1 implementation backed by strict schema
 validation.
 
+This implementation uses constrained candidate scoring for function names:
+the model is never allowed to freely generate an arbitrary function name for
+the final output. Only names loaded from `functions_definition.json` are scored
+as candidates, and the selected name must therefore come from the input schema.
+The final JSON is assembled by Python code and written with `json.dump`; it is
+not generated as free-form text by the LLM.
+
 ## Repository Structure
 
 ```text
@@ -194,18 +201,33 @@ text, calls `get_logits_from_input_ids`, converts logits to NumPy arrays, and
 scores candidate continuations with mean log-probabilities.
 
 For each user prompt, `src/llm/selector.py` builds an internal prompt listing
-all available functions and their descriptions. It then scores each function
-name as a possible continuation and selects the highest-scoring candidate.
+all available functions and their descriptions. It then scores each valid
+function name from `functions_definition.json` as a possible continuation and
+selects the highest-scoring candidate.
 
-This keeps function-name selection LLM-based instead of replacing it with
-global keyword heuristics.
+This restricts the function-name output space to valid schema names while
+keeping selection LLM-based instead of replacing it with global keyword
+heuristics. As a result, no function outside the schema can be produced by the
+selector.
 
 ## Argument Extraction V1
 
-Argument extraction is currently deterministic Python logic in
-`src/arguments/extractor.py`.
+Argument extraction is currently deterministic V1 Python logic in
+`src/arguments/extractor.py`, followed by strict validation against the exact
+selected function schema.
 
-The V1 extractor supports the current sample functions:
+The V1 extractor uses the selected function schema where possible:
+
+- `number` parameters are filled from numbers found in the prompt, in schema
+  order
+- `string` parameters are filled from single-quoted or double-quoted strings,
+  in schema order, when present
+- a single unquoted `string` parameter falls back to the last useful segment of
+  the prompt
+- `boolean` parameters recognize common values such as `true`, `false`, `yes`,
+  `no`, `enabled`, and `disabled`
+
+It also includes targeted handling for the current sample functions:
 
 - `fn_add_numbers`: extracts numbers in prompt order as `a` and `b`
 - `fn_get_square_root`: extracts the first number as `a`
@@ -231,6 +253,9 @@ Validation checks:
 
 Invalid parameters raise clear `RuntimeError` messages.
 
+This means the final output cannot contain parameter names outside the selected
+function schema, and it cannot silently omit required parameters.
+
 ## Testing Strategy
 
 The test suite uses `pytest`.
@@ -242,7 +267,11 @@ Current coverage includes:
 - invalid JSON errors
 - Pydantic validation of function definitions
 - numeric argument extraction
+- generic schema-ordered number extraction
 - single-quoted and double-quoted string extraction
+- generic schema-ordered string extraction
+- fallback extraction for a single unquoted string parameter
+- boolean extraction from common words
 - regex argument extraction for numbers, vowels, and word replacement
 - strict parameter validation for missing keys, extra keys, and wrong types
 - a lightweight integration test for the CLI pipeline
@@ -262,6 +291,8 @@ make
 - Argument extraction is V1 deterministic logic, not general natural-language
   argument parsing.
 - The project does not yet implement full constrained decoding.
+- Parameter extraction is validated after the fact; it is not produced by a
+  token-level constrained decoder.
 - The lightweight integration test does not validate real LLM selection
   quality.
 - Runtime depends on local model loading and can be slow.

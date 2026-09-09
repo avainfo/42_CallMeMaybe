@@ -33,6 +33,20 @@ def test_extract_numeric_parameters_in_order() -> None:
     assert parameters == {"a": 265, "b": 345}
 
 
+def test_extract_generic_numeric_parameters_from_schema_order() -> None:
+    function = _function(
+        "fn_scale_range",
+        {"start": "number", "end": "number", "factor": "number"},
+    )
+
+    parameters = extract_parameters(
+        "Scale values from -2 to 12.5 with factor 3",
+        function,
+    )
+
+    assert parameters == {"start": -2, "end": 12.5, "factor": 3}
+
+
 def test_extract_single_quoted_string() -> None:
     function = _function("fn_reverse_string", {"s": "string"})
 
@@ -47,6 +61,36 @@ def test_extract_double_quoted_string() -> None:
     parameters = extract_parameters('Reverse the string "world"', function)
 
     assert parameters == {"s": "world"}
+
+
+def test_extract_generic_quoted_strings_in_schema_order() -> None:
+    function = _function(
+        "fn_join_strings",
+        {"first": "string", "second": "string"},
+    )
+
+    parameters = extract_parameters(
+        'Join "hello" with "world"',
+        function,
+    )
+
+    assert parameters == {"first": "hello", "second": "world"}
+
+
+def test_extract_single_unquoted_string_uses_last_useful_segment() -> None:
+    function = _function("fn_greet_person", {"name": "string"})
+
+    parameters = extract_parameters("Send a greeting to marvin", function)
+
+    assert parameters == {"name": "marvin"}
+
+
+def test_extract_boolean_parameter_from_common_words() -> None:
+    function = _function("fn_set_feature", {"enabled": "boolean"})
+
+    parameters = extract_parameters("Set feature enabled", function)
+
+    assert parameters == {"enabled": True}
 
 
 def test_extract_regex_numbers_substitution() -> None:
