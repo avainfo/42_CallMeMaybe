@@ -1,11 +1,17 @@
-"""Command-line foundation for CallMeMaybe Phase 1."""
+"""Command-line entry point for the CallMeMaybe pipeline."""
 
 import argparse
 import sys
 from pathlib import Path
 from typing import Sequence
 
+from src.arguments.extractor import extract_parameters
 from src.io_utils import load_function_definitions, load_input_prompts
+from src.io_utils import write_json
+from src.llm.client import LLMClient
+from src.llm.selector import select_function
+from src.models import FunctionCallResult
+from src.validation.parameters import validate_parameters
 
 DEFAULT_FUNCTIONS_PATH = Path("data/input/functions_definition.json")
 DEFAULT_INPUT_PATH = Path("data/input/function_calling_tests.json")
@@ -19,7 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
         A configured argument parser.
     """
     parser = argparse.ArgumentParser(
-        description="Validate CallMeMaybe function definitions and prompts."
+        description="Generate function-calling results from prompt inputs."
     )
     parser.add_argument(
         "--functions_definition",
@@ -37,13 +43,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT_PATH,
-        help="future function-calling results JSON file",
+        help="function-calling results JSON file",
     )
     return parser
 
 
 def run(argv: Sequence[str] | None = None) -> int:
-    """Parse arguments and validate both Phase 1 input files.
+    """Parse arguments and run the function-calling pipeline.
 
     Args:
         argv: Optional arguments used instead of the process arguments.
@@ -54,11 +60,29 @@ def run(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     functions = load_function_definitions(arguments.functions_definition)
     prompts = load_input_prompts(arguments.input)
+    client = LLMClient()
+    results: list[FunctionCallResult] = []
+
+    for prompt in prompts:
+        selected_function = select_function(prompt.prompt, functions, client)
+        parameters = extract_parameters(prompt.prompt, selected_function)
+        validate_parameters(selected_function, parameters)
+        results.append(
+            FunctionCallResult(
+                prompt=prompt.prompt,
+                name=selected_function.name,
+                parameters=parameters,
+            )
+        )
+
+    output_data = [
+        result.model_dump(mode="json", by_alias=False) for result in results
+    ]
+    write_json(arguments.output, output_data)
     print(
-        f"Inputs loaded successfully: {len(functions)} function definitions "
-        f"and {len(prompts)} prompts."
+        f"Wrote {len(results)} function-calling results "
+        f"to {arguments.output}."
     )
-    print(f"Phase 1 complete; no output written to {arguments.output}.")
     return 0
 
 

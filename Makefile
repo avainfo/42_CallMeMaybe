@@ -1,4 +1,6 @@
-.PHONY: install run debug clean lint
+.PHONY: all install run debug clean lint
+
+all: run
 
 install:
 	uv sync

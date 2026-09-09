@@ -101,3 +101,22 @@ def load_input_prompts(path: Path) -> list[InputPrompt]:
         Validated input prompts.
     """
     return validate_json_list(path, InputPrompts, "input prompts")
+
+
+def write_json(path: Path, data: object) -> None:
+    """Write JSON data using the project output formatting.
+
+    Args:
+        path: Output file path.
+        data: JSON-serializable value to write.
+
+    Raises:
+        RuntimeError: If the file cannot be written.
+    """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as output_file:
+            json.dump(data, output_file, indent=2, ensure_ascii=False)
+            output_file.write("\n")
+    except OSError as error:
+        raise RuntimeError(f"Unable to write {path}: {error}") from error
