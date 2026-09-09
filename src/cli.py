@@ -3,19 +3,35 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import Sequence
+from typing import Any, Callable, Sequence
 
 from src.arguments.extractor import extract_parameters
 from src.io_utils import load_function_definitions, load_input_prompts
 from src.io_utils import write_json
-from src.llm.client import LLMClient
-from src.llm.selector import select_function
-from src.models import FunctionCallResult
+from src.models import FunctionCallResult, FunctionDefinition
 from src.validation.parameters import validate_parameters
 
 DEFAULT_FUNCTIONS_PATH = Path("data/input/functions_definition.json")
 DEFAULT_INPUT_PATH = Path("data/input/function_calling_tests.json")
 DEFAULT_OUTPUT_PATH = Path("data/output/function_calling_results.json")
+ClientFactory = Callable[[], Any]
+Selector = Callable[[str, list[FunctionDefinition], Any], FunctionDefinition]
+
+
+def _default_client_factory() -> Any:
+    from src.llm.client import LLMClient
+
+    return LLMClient()
+
+
+def _default_selector(
+    prompt: str,
+    functions: list[FunctionDefinition],
+    client: Any,
+) -> FunctionDefinition:
+    from src.llm.selector import select_function
+
+    return select_function(prompt, functions, client)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -48,11 +64,18 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run(argv: Sequence[str] | None = None) -> int:
+def run(
+    argv: Sequence[str] | None = None,
+    *,
+    client_factory: ClientFactory = _default_client_factory,
+    selector: Selector = _default_selector,
+) -> int:
     """Parse arguments and run the function-calling pipeline.
 
     Args:
         argv: Optional arguments used instead of the process arguments.
+        client_factory: Factory used to create the LLM client.
+        selector: Function-selection implementation.
 
     Returns:
         A process-style status code.
@@ -60,11 +83,11 @@ def run(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     functions = load_function_definitions(arguments.functions_definition)
     prompts = load_input_prompts(arguments.input)
-    client = LLMClient()
+    client = client_factory()
     results: list[FunctionCallResult] = []
 
     for prompt in prompts:
-        selected_function = select_function(prompt.prompt, functions, client)
+        selected_function = selector(prompt.prompt, functions, client)
         parameters = extract_parameters(prompt.prompt, selected_function)
         validate_parameters(selected_function, parameters)
         results.append(
