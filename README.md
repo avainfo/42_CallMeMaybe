@@ -1,4 +1,4 @@
-_42 login: ando-sou_
+_This project has been created as part of the 42 curriculum by ando-sou._
 
 # CallMeMaybe
 
