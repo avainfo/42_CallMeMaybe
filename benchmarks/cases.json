@@ -1,0 +1,1890 @@
+[
+  {
+    "id": "signed_decimals-00",
+    "category": "signed_decimals",
+    "prompt": "Add 2.25 and -3.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 2.25,
+        "b": -3.0
+      }
+    }
+  },
+  {
+    "id": "scientific-00",
+    "category": "scientific",
+    "prompt": "Add 1e-2 and -2.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 0.01,
+        "b": -0.025
+      }
+    }
+  },
+  {
+    "id": "unicode-00",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"café\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "café"
+      }
+    }
+  },
+  {
+    "id": "escapes-00",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"say \\\"hello\\\"\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "say \"hello\""
+      }
+    }
+  },
+  {
+    "id": "full_names-00",
+    "category": "full_names",
+    "prompt": "Greet Mary Jane.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Mary Jane"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-00",
+    "category": "negated_booleans",
+    "prompt": "Configure the flags: it should be enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-00",
+    "category": "same_type_reordered",
+    "prompt": "Send \"café\" to \"João Silva\" from \"Mary Jane\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Mary Jane",
+        "recipient": "João Silva",
+        "body": "café"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-00",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 40\" 2 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 40",
+        "count": 2
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-00",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=1 from a=20.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 20,
+        "b": 1
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-00",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 40, floor 1\" with \"X\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 40, floor 1",
+        "pattern": "\\d+",
+        "replacement": "X"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-01",
+    "category": "signed_decimals",
+    "prompt": "What is the sum of -3.25 and -2.5?",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -3.25,
+        "b": -2.5
+      }
+    }
+  },
+  {
+    "id": "scientific-01",
+    "category": "scientific",
+    "prompt": "Add 2e-1 and -3.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 0.2,
+        "b": -0.035
+      }
+    }
+  },
+  {
+    "id": "unicode-01",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"東京\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "東京"
+      }
+    }
+  },
+  {
+    "id": "escapes-01",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"it's fine\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "it's fine"
+      }
+    }
+  },
+  {
+    "id": "full_names-01",
+    "category": "full_names",
+    "prompt": "Greet Jean-Luc Picard.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Jean-Luc Picard"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-01",
+    "category": "negated_booleans",
+    "prompt": "Configure the flags: it should be not enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-01",
+    "category": "same_type_reordered",
+    "prompt": "Send \"東京\" to \"Anne Marie\" from \"Jean-Luc Picard\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Jean-Luc Picard",
+        "recipient": "Anne Marie",
+        "body": "東京"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-01",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 41\" 3 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 41",
+        "count": 3
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-01",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=2 from a=21.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 21,
+        "b": 2
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-01",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 41, floor 2\" with \"#\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 41, floor 2",
+        "pattern": "\\d+",
+        "replacement": "#"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-02",
+    "category": "signed_decimals",
+    "prompt": "Calculate 4.25 plus -2.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 4.25,
+        "b": -2.0
+      }
+    }
+  },
+  {
+    "id": "scientific-02",
+    "category": "scientific",
+    "prompt": "Add 3e+0 and -4.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 3.0,
+        "b": -0.045
+      }
+    }
+  },
+  {
+    "id": "unicode-02",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"naïve façade\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "naïve façade"
+      }
+    }
+  },
+  {
+    "id": "escapes-02",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"a\\\\b\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "a\\b"
+      }
+    }
+  },
+  {
+    "id": "full_names-02",
+    "category": "full_names",
+    "prompt": "Greet Ada Lovelace.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Ada Lovelace"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-02",
+    "category": "negated_booleans",
+    "prompt": "Configure the flags: it should be enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-02",
+    "category": "same_type_reordered",
+    "prompt": "Send \"naïve façade\" to \"李 明\" from \"Ada Lovelace\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Ada Lovelace",
+        "recipient": "李 明",
+        "body": "naïve façade"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-02",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 42\" 4 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 42",
+        "count": 4
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-02",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=3 from a=22.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 22,
+        "b": 3
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-02",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 42, floor 3\" with \"\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 42, floor 3",
+        "pattern": "\\d+",
+        "replacement": ""
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-03",
+    "category": "signed_decimals",
+    "prompt": "Sum a=-5.25, b=-1.5.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -5.25,
+        "b": -1.5
+      }
+    }
+  },
+  {
+    "id": "scientific-03",
+    "category": "scientific",
+    "prompt": "Add 4e+1 and -5.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 40.0,
+        "b": -0.055
+      }
+    }
+  },
+  {
+    "id": "unicode-03",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"Olá João\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "Olá João"
+      }
+    }
+  },
+  {
+    "id": "escapes-03",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"line1\\nline2\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "line1\nline2"
+      }
+    }
+  },
+  {
+    "id": "full_names-03",
+    "category": "full_names",
+    "prompt": "Greet João Silva.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "João Silva"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-03",
+    "category": "negated_booleans",
+    "prompt": "Configure the flags: it should be not enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-03",
+    "category": "same_type_reordered",
+    "prompt": "Send \"Olá João\" to \"José García\" from \"João Silva\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "João Silva",
+        "recipient": "José García",
+        "body": "Olá João"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-03",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 43\" 5 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 43",
+        "count": 5
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-03",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=4 from a=23.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 23,
+        "b": 4
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-03",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 43, floor 4\" with \"N\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 43, floor 4",
+        "pattern": "\\d+",
+        "replacement": "N"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-04",
+    "category": "signed_decimals",
+    "prompt": "Add 6.25 and -1.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 6.25,
+        "b": -1.0
+      }
+    }
+  },
+  {
+    "id": "scientific-04",
+    "category": "scientific",
+    "prompt": "Add 5e+2 and -6.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 500.0,
+        "b": -0.065
+      }
+    }
+  },
+  {
+    "id": "unicode-04",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"Привет\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "Привет"
+      }
+    }
+  },
+  {
+    "id": "escapes-04",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"x\\ty\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "x\ty"
+      }
+    }
+  },
+  {
+    "id": "full_names-04",
+    "category": "full_names",
+    "prompt": "Greet Anne Marie.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Anne Marie"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-04",
+    "category": "negated_booleans",
+    "prompt": "Set both flags so the feature is enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-04",
+    "category": "same_type_reordered",
+    "prompt": "Send \"Привет\" to \"O'Connor\" from \"Anne Marie\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Anne Marie",
+        "recipient": "O'Connor",
+        "body": "Привет"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-04",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 44\" 6 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 44",
+        "count": 6
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-04",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=5 from a=24.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 24,
+        "b": 5
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-04",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 44, floor 5\" with \"ID\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 44, floor 5",
+        "pattern": "\\d+",
+        "replacement": "ID"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-05",
+    "category": "signed_decimals",
+    "prompt": "What is the sum of -7.25 and -0.5?",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -7.25,
+        "b": -0.5
+      }
+    }
+  },
+  {
+    "id": "scientific-05",
+    "category": "scientific",
+    "prompt": "Add 6e-2 and -7.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 0.06,
+        "b": -0.075
+      }
+    }
+  },
+  {
+    "id": "unicode-05",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"مرحبا\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "مرحبا"
+      }
+    }
+  },
+  {
+    "id": "escapes-05",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": ""
+      }
+    }
+  },
+  {
+    "id": "full_names-05",
+    "category": "full_names",
+    "prompt": "Greet 李 明.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "李 明"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-05",
+    "category": "negated_booleans",
+    "prompt": "Set both flags so the feature is not enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-05",
+    "category": "same_type_reordered",
+    "prompt": "Send \"مرحبا\" to \"Renée Dupont\" from \"李 明\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "李 明",
+        "recipient": "Renée Dupont",
+        "body": "مرحبا"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-05",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 45\" 7 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 45",
+        "count": 7
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-05",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=6 from a=25.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 25,
+        "b": 6
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-05",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 45, floor 6\" with \"_\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 45, floor 6",
+        "pattern": "\\d+",
+        "replacement": "_"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-06",
+    "category": "signed_decimals",
+    "prompt": "Calculate 8.25 plus 0.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 8.25,
+        "b": 0.0
+      }
+    }
+  },
+  {
+    "id": "scientific-06",
+    "category": "scientific",
+    "prompt": "Add 7e-1 and -8.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 0.7,
+        "b": -0.085
+      }
+    }
+  },
+  {
+    "id": "unicode-06",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"你好世界\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "你好世界"
+      }
+    }
+  },
+  {
+    "id": "escapes-06",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"{}[],:\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "{}[],:"
+      }
+    }
+  },
+  {
+    "id": "full_names-06",
+    "category": "full_names",
+    "prompt": "Greet José García.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "José García"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-06",
+    "category": "negated_booleans",
+    "prompt": "Set both flags so the feature is enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-06",
+    "category": "same_type_reordered",
+    "prompt": "Send \"你好世界\" to \"Grace Hopper\" from \"José García\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "José García",
+        "recipient": "Grace Hopper",
+        "body": "你好世界"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-06",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 46\" 8 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 46",
+        "count": 8
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-06",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=7 from a=26.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 26,
+        "b": 7
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-06",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 46, floor 7\" with \"zero\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 46, floor 7",
+        "pattern": "\\d+",
+        "replacement": "zero"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-07",
+    "category": "signed_decimals",
+    "prompt": "Sum a=-9.25, b=0.5.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -9.25,
+        "b": 0.5
+      }
+    }
+  },
+  {
+    "id": "scientific-07",
+    "category": "scientific",
+    "prompt": "Add 8e+0 and -9.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 8.0,
+        "b": -0.095
+      }
+    }
+  },
+  {
+    "id": "unicode-07",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"😀🚀\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "😀🚀"
+      }
+    }
+  },
+  {
+    "id": "escapes-07",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"quote: \\\" and slash: \\\\\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "quote: \" and slash: \\"
+      }
+    }
+  },
+  {
+    "id": "full_names-07",
+    "category": "full_names",
+    "prompt": "Greet O'Connor.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "O'Connor"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-07",
+    "category": "negated_booleans",
+    "prompt": "Set both flags so the feature is not enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-07",
+    "category": "same_type_reordered",
+    "prompt": "Send \"😀🚀\" to \"Alan Turing\" from \"O'Connor\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "O'Connor",
+        "recipient": "Alan Turing",
+        "body": "😀🚀"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-07",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 47\" 9 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 47",
+        "count": 9
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-07",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=8 from a=27.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 27,
+        "b": 8
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-07",
+    "category": "similar_descriptions",
+    "prompt": "Using a regex, replace each sequence of digits in \"Room 47, floor 8\" with \"😀\".",
+    "expected": {
+      "name": "regex_replace",
+      "parameters": {
+        "source": "Room 47, floor 8",
+        "pattern": "\\d+",
+        "replacement": "😀"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-08",
+    "category": "signed_decimals",
+    "prompt": "Add 10.25 and 1.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 10.25,
+        "b": 1.0
+      }
+    }
+  },
+  {
+    "id": "scientific-08",
+    "category": "scientific",
+    "prompt": "Add 9e+1 and -10.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 90.0,
+        "b": -0.105
+      }
+    }
+  },
+  {
+    "id": "unicode-08",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"é\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "é"
+      }
+    }
+  },
+  {
+    "id": "escapes-08",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \" leading\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": " leading"
+      }
+    }
+  },
+  {
+    "id": "full_names-08",
+    "category": "full_names",
+    "prompt": "Greet Renée Dupont.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Renée Dupont"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-08",
+    "category": "negated_booleans",
+    "prompt": "Please configure this feature to be enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-08",
+    "category": "same_type_reordered",
+    "prompt": "Send \"é\" to \"Niels Bohr\" from \"Renée Dupont\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Renée Dupont",
+        "recipient": "Niels Bohr",
+        "body": "é"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-08",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 48\" 10 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 48",
+        "count": 10
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-08",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=9 from a=28.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 28,
+        "b": 9
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-08",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD é\" to lowercase.",
+    "expected": {
+      "name": "lowercase_text",
+      "parameters": {
+        "text": "MiXeD é"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-09",
+    "category": "signed_decimals",
+    "prompt": "What is the sum of -11.25 and 1.5?",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -11.25,
+        "b": 1.5
+      }
+    }
+  },
+  {
+    "id": "scientific-09",
+    "category": "scientific",
+    "prompt": "Add 10e+2 and -11.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 1000.0,
+        "b": -0.115
+      }
+    }
+  },
+  {
+    "id": "unicode-09",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"Straße\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "Straße"
+      }
+    }
+  },
+  {
+    "id": "escapes-09",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"trailing \"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "trailing "
+      }
+    }
+  },
+  {
+    "id": "full_names-09",
+    "category": "full_names",
+    "prompt": "Greet Grace Hopper.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Grace Hopper"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-09",
+    "category": "negated_booleans",
+    "prompt": "Please configure this feature to be not enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-09",
+    "category": "same_type_reordered",
+    "prompt": "Send \"Straße\" to \"Marie Curie\" from \"Grace Hopper\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Grace Hopper",
+        "recipient": "Marie Curie",
+        "body": "Straße"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-09",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 49\" 11 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 49",
+        "count": 11
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-09",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=10 from a=29.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 29,
+        "b": 10
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-09",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD Straße\" to uppercase.",
+    "expected": {
+      "name": "uppercase_text",
+      "parameters": {
+        "text": "MiXeD Straße"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-10",
+    "category": "signed_decimals",
+    "prompt": "Calculate 12.25 plus 2.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 12.25,
+        "b": 2.0
+      }
+    }
+  },
+  {
+    "id": "scientific-10",
+    "category": "scientific",
+    "prompt": "Add 11e-2 and -12.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 0.11,
+        "b": -0.125
+      }
+    }
+  },
+  {
+    "id": "unicode-10",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"Ångström\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "Ångström"
+      }
+    }
+  },
+  {
+    "id": "escapes-10",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"two  spaces\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "two  spaces"
+      }
+    }
+  },
+  {
+    "id": "full_names-10",
+    "category": "full_names",
+    "prompt": "Greet Alan Turing.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Alan Turing"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-10",
+    "category": "negated_booleans",
+    "prompt": "Please configure this feature to be enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-10",
+    "category": "same_type_reordered",
+    "prompt": "Send \"Ångström\" to \"Katherine Johnson\" from \"Alan Turing\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Alan Turing",
+        "recipient": "Katherine Johnson",
+        "body": "Ångström"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-10",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 50\" 12 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 50",
+        "count": 12
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-10",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=11 from a=30.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 30,
+        "b": 11
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-10",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD Ångström\" to lowercase.",
+    "expected": {
+      "name": "lowercase_text",
+      "parameters": {
+        "text": "MiXeD Ångström"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-11",
+    "category": "signed_decimals",
+    "prompt": "Sum a=-13.25, b=2.5.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -13.25,
+        "b": 2.5
+      }
+    }
+  },
+  {
+    "id": "scientific-11",
+    "category": "scientific",
+    "prompt": "Add 12e-1 and -13.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 1.2,
+        "b": -0.135
+      }
+    }
+  },
+  {
+    "id": "unicode-11",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"서울\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "서울"
+      }
+    }
+  },
+  {
+    "id": "escapes-11",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"42 and 99\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "42 and 99"
+      }
+    }
+  },
+  {
+    "id": "full_names-11",
+    "category": "full_names",
+    "prompt": "Greet Niels Bohr.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Niels Bohr"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-11",
+    "category": "negated_booleans",
+    "prompt": "Please configure this feature to be not enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-11",
+    "category": "same_type_reordered",
+    "prompt": "Send \"서울\" to \"Sofia Costa\" from \"Niels Bohr\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Niels Bohr",
+        "recipient": "Sofia Costa",
+        "body": "서울"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-11",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 51\" 13 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 51",
+        "count": 13
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-11",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=12 from a=31.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 31,
+        "b": 12
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-11",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD 서울\" to uppercase.",
+    "expected": {
+      "name": "uppercase_text",
+      "parameters": {
+        "text": "MiXeD 서울"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-12",
+    "category": "signed_decimals",
+    "prompt": "Add 14.25 and 3.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 14.25,
+        "b": 3.0
+      }
+    }
+  },
+  {
+    "id": "scientific-12",
+    "category": "scientific",
+    "prompt": "Add 13e+0 and -14.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 13.0,
+        "b": -0.145
+      }
+    }
+  },
+  {
+    "id": "unicode-12",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"Ελλάδα\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "Ελλάδα"
+      }
+    }
+  },
+  {
+    "id": "escapes-12",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"C:\\\\tmp\\\\file\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "C:\\tmp\\file"
+      }
+    }
+  },
+  {
+    "id": "full_names-12",
+    "category": "full_names",
+    "prompt": "Greet Marie Curie.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Marie Curie"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-12",
+    "category": "negated_booleans",
+    "prompt": "The feature flags must make it enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-12",
+    "category": "same_type_reordered",
+    "prompt": "Send \"Ελλάδα\" to \"Lin Chen\" from \"Marie Curie\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Marie Curie",
+        "recipient": "Lin Chen",
+        "body": "Ελλάδα"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-12",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 52\" 14 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 52",
+        "count": 14
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-12",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=13 from a=32.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 32,
+        "b": 13
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-12",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD Ελλάδα\" to lowercase.",
+    "expected": {
+      "name": "lowercase_text",
+      "parameters": {
+        "text": "MiXeD Ελλάδα"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-13",
+    "category": "signed_decimals",
+    "prompt": "What is the sum of -15.25 and 3.5?",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -15.25,
+        "b": 3.5
+      }
+    }
+  },
+  {
+    "id": "scientific-13",
+    "category": "scientific",
+    "prompt": "Add 14e+1 and -15.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 140.0,
+        "b": -0.155
+      }
+    }
+  },
+  {
+    "id": "unicode-13",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"résumé\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "résumé"
+      }
+    }
+  },
+  {
+    "id": "escapes-13",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"a\\rb\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "a\rb"
+      }
+    }
+  },
+  {
+    "id": "full_names-13",
+    "category": "full_names",
+    "prompt": "Greet Katherine Johnson.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Katherine Johnson"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-13",
+    "category": "negated_booleans",
+    "prompt": "The feature flags must make it not enabled and public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": true
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-13",
+    "category": "same_type_reordered",
+    "prompt": "Send \"résumé\" to \"Mary Jane\" from \"Katherine Johnson\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Katherine Johnson",
+        "recipient": "Mary Jane",
+        "body": "résumé"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-13",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 53\" 15 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 53",
+        "count": 15
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-13",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=14 from a=33.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 33,
+        "b": 14
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-13",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD résumé\" to uppercase.",
+    "expected": {
+      "name": "uppercase_text",
+      "parameters": {
+        "text": "MiXeD résumé"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-14",
+    "category": "signed_decimals",
+    "prompt": "Calculate 16.25 plus 4.0.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 16.25,
+        "b": 4.0
+      }
+    }
+  },
+  {
+    "id": "scientific-14",
+    "category": "scientific",
+    "prompt": "Add 15e+2 and -16.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 1500.0,
+        "b": -0.165
+      }
+    }
+  },
+  {
+    "id": "unicode-14",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"mañana\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "mañana"
+      }
+    }
+  },
+  {
+    "id": "escapes-14",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"a\\bb\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "a\bb"
+      }
+    }
+  },
+  {
+    "id": "full_names-14",
+    "category": "full_names",
+    "prompt": "Greet Sofia Costa.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Sofia Costa"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-14",
+    "category": "negated_booleans",
+    "prompt": "The feature flags must make it enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": true,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-14",
+    "category": "same_type_reordered",
+    "prompt": "Send \"mañana\" to \"Jean-Luc Picard\" from \"Sofia Costa\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Sofia Costa",
+        "recipient": "Jean-Luc Picard",
+        "body": "mañana"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-14",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 54\" 16 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 54",
+        "count": 16
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-14",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=15 from a=34.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 34,
+        "b": 15
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-14",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD mañana\" to lowercase.",
+    "expected": {
+      "name": "lowercase_text",
+      "parameters": {
+        "text": "MiXeD mañana"
+      }
+    }
+  },
+  {
+    "id": "signed_decimals-15",
+    "category": "signed_decimals",
+    "prompt": "Sum a=-17.25, b=4.5.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": -17.25,
+        "b": 4.5
+      }
+    }
+  },
+  {
+    "id": "scientific-15",
+    "category": "scientific",
+    "prompt": "Add 16e-2 and -17.5E-2.",
+    "expected": {
+      "name": "sum_values",
+      "parameters": {
+        "a": 0.16,
+        "b": -0.175
+      }
+    }
+  },
+  {
+    "id": "unicode-15",
+    "category": "unicode",
+    "prompt": "Reverse the characters of \"Zürich\".",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "Zürich"
+      }
+    }
+  },
+  {
+    "id": "escapes-15",
+    "category": "escapes",
+    "prompt": "Reverse this JSON-encoded string: \"a\\fb\"",
+    "expected": {
+      "name": "reverse_text",
+      "parameters": {
+        "text": "a\fb"
+      }
+    }
+  },
+  {
+    "id": "full_names-15",
+    "category": "full_names",
+    "prompt": "Greet Lin Chen.",
+    "expected": {
+      "name": "welcome_person",
+      "parameters": {
+        "name": "Lin Chen"
+      }
+    }
+  },
+  {
+    "id": "negated_booleans-15",
+    "category": "negated_booleans",
+    "prompt": "The feature flags must make it not enabled and not public.",
+    "expected": {
+      "name": "configure_flags",
+      "parameters": {
+        "enabled": false,
+        "public": false
+      }
+    }
+  },
+  {
+    "id": "same_type_reordered-15",
+    "category": "same_type_reordered",
+    "prompt": "Send \"Zürich\" to \"Ada Lovelace\" from \"Lin Chen\".",
+    "expected": {
+      "name": "deliver_message",
+      "parameters": {
+        "sender": "Lin Chen",
+        "recipient": "Ada Lovelace",
+        "body": "Zürich"
+      }
+    }
+  },
+  {
+    "id": "mixed_types-15",
+    "category": "mixed_types",
+    "prompt": "Repeat \"room 55\" 17 times.",
+    "expected": {
+      "name": "repeat_text",
+      "parameters": {
+        "text": "room 55",
+        "count": 17
+      }
+    }
+  },
+  {
+    "id": "reversed_numbers-15",
+    "category": "reversed_numbers",
+    "prompt": "Subtract b=16 from a=35.",
+    "expected": {
+      "name": "subtract_values",
+      "parameters": {
+        "a": 35,
+        "b": 16
+      }
+    }
+  },
+  {
+    "id": "similar_descriptions-15",
+    "category": "similar_descriptions",
+    "prompt": "Convert \"MiXeD Zürich\" to uppercase.",
+    "expected": {
+      "name": "uppercase_text",
+      "parameters": {
+        "text": "MiXeD Zürich"
+      }
+    }
+  }
+]

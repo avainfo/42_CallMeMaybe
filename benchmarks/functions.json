@@ -1,0 +1,146 @@
+[
+  {
+    "name": "sum_values",
+    "description": "Add two numbers a and b.",
+    "parameters": {
+      "a": {
+        "type": "number"
+      },
+      "b": {
+        "type": "number"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "subtract_values",
+    "description": "Subtract b from a; compute a minus b.",
+    "parameters": {
+      "a": {
+        "type": "number"
+      },
+      "b": {
+        "type": "number"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "reverse_text",
+    "description": "Reverse the characters of text.",
+    "parameters": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "uppercase_text",
+    "description": "Convert text to uppercase.",
+    "parameters": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "lowercase_text",
+    "description": "Convert text to lowercase.",
+    "parameters": {
+      "text": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "welcome_person",
+    "description": "Greet a person by their full name.",
+    "parameters": {
+      "name": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "configure_flags",
+    "description": "Set two independent options: enabled and public.",
+    "parameters": {
+      "enabled": {
+        "type": "boolean"
+      },
+      "public": {
+        "type": "boolean"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "deliver_message",
+    "description": "Send body from sender to recipient.",
+    "parameters": {
+      "sender": {
+        "type": "string"
+      },
+      "recipient": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "repeat_text",
+    "description": "Repeat text count times.",
+    "parameters": {
+      "text": {
+        "type": "string"
+      },
+      "count": {
+        "type": "integer"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  },
+  {
+    "name": "regex_replace",
+    "description": "Replace matches of pattern in source with replacement.",
+    "parameters": {
+      "source": {
+        "type": "string"
+      },
+      "pattern": {
+        "type": "string"
+      },
+      "replacement": {
+        "type": "string"
+      }
+    },
+    "returns": {
+      "type": "string"
+    }
+  }
+]
