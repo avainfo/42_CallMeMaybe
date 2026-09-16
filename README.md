@@ -109,8 +109,8 @@ uv run python -m src \
   --output path/to/function_calling_results.json
 ```
 
-`make` can be slow because the local model is loaded before scoring function
-names.
+`make` loads the local model, then generates function names and arguments
+with constrained decoding. CPU inference can be slow.
 
 ## Input Files
 
@@ -194,7 +194,49 @@ The decoder operates on the original bytes represented by the tokenizer because 
 
 ## Performance analysis
 
-The target is at least 90% exact function-and-argument accuracy and less than five minutes for the evaluation batch. Every benchmark record contains exact accuracy, function accuracy, schema validity, elapsed time, forward-pass count, Python/platform details, and source hashes. The independent corpus has 160 labelled requests across ten categories. Run `PYTHONPATH=.:llm_sdk uv run python -m benchmarks.run --workers 4` on the evaluator machine for the definitive Qwen measurement; the command exits nonzero below 90% or before all cases complete. The decoder sorts logits at each free-token step, so the benchmark also exposes the resulting latency.
+The target is at least 90% exact function-and-argument accuracy, 100% schema-valid
+results, and strictly less than 300 seconds for the evaluated batch. Numeric
+comparisons use equality without absolute or relative tolerance; booleans are
+not numbers. Numerically equal JSON values such as `1000` and `1e3` compare
+equal, while different parsed numeric values do not.
+
+Run the independent 160-case corpus with:
+
+```bash
+uv run python -m benchmarks.run --workers 4 \
+  --output data/output/benchmark-independent.json
+```
+
+Each report contains predictions, expected calls, schema and exact-match counts,
+wall time, model forward-pass counts, platform details, and source hashes.
+Elapsed time includes model loading, generation, progress-report writes, and
+worker shutdown; it excludes initial imports/input validation and the final
+report write. `performance_passed` requires a complete batch in less than 300
+seconds. The command exits nonzero if timing, accuracy, or schema validity
+fails. It continues past five minutes to finish measuring accuracy.
+
+`--limit` and `--start` select a subset. A passing subset does not certify all
+160 cases: check `full_corpus_complete`. Four workers load four model instances;
+this measures the parallel benchmark, whereas the normal CLI is sequential.
+
+The official 11-prompt run on 2026-09-16 used Qwen/Qwen3-0.6B on CPU with cached
+model files, after removing the example-specific regex hints. GNU `time -v`
+around `make run` measured **173.78 seconds** and **5,200,392 KiB peak RSS
+(4.96 GiB)**. All 11 outputs had valid schemas and correct function names.
+Nine exactly matched the canonical expected arguments. The other two generated
+`([0-9]+)` and `([aeiouAEIOU])`; applying these to their supplied strings gave
+the expected replacements. Thus all 11 supplied examples behaved correctly,
+but only **9/11 were exact argument matches**. This does not prove general
+regex equivalence or accuracy on unseen inputs.
+
+The tested working tree is based on commit
+`34e900e894640519844eb9ad213c66f916a58fb8` plus the prompt and benchmark changes.
+The tested `src/llm/prompts.py` SHA-256 is
+`81be533cdca4ddb5f65592cbe55acd744046b8a1c3ae966eafbcb1b28478a2cc`.
+Local evidence is in `data/output/official-report.json`,
+`data/output/official-provenance.json`, and `data/output/official-time.txt`.
+Reports contain source fingerprints; generated output remains ignored by Git
+and is removed by `make clean`.
 
 ## Challenges faced
 
@@ -202,7 +244,7 @@ Qwen ByteLevel tokens can combine punctuation, several fields, or a partial UTF-
 
 ## Testing strategy
 
-`make test` runs 88 fast tests without loading Qwen. They cover every scalar type, signed decimal and scientific number prefixes, Unicode and escaped strings, hostile tokens, wrong schemas, duplicate keys, non-UTF-8 files, atomic output failures, and a pipeline test with a scripted token-level client. `benchmarks/cases.json` is a separate 160-case oracle corpus; its expected answers are generated from fixed operands and never inferred by production code. The benchmark is the separate real-model check.
+`make test` runs 98 fast tests without loading Qwen. They cover every scalar type, signed decimal and scientific number prefixes, Unicode and escaped strings, hostile tokens, wrong schemas, duplicate keys, non-UTF-8 files, atomic output failures, exact benchmark numeric comparisons, the strict five-minute boundary, and a pipeline test with a scripted token-level client. `benchmarks/cases.json` is a separate 160-case oracle corpus; its expected answers are generated from fixed operands and never inferred by production code. The benchmark is the separate real-model check.
 
 ## Resources
 

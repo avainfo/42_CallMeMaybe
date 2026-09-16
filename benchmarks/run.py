@@ -28,9 +28,9 @@ def same_value(actual: Any, expected: Any) -> bool:
     if isinstance(expected, bool) or expected is None:
         return actual is expected
     if isinstance(expected, (int, float)):
-        return type(actual) in (int, float) and math.isclose(
-            actual, expected, rel_tol=1e-12, abs_tol=1e-12,
-        )
+        return (type(actual) in (int, float)
+                and (not isinstance(actual, float) or math.isfinite(actual))
+                and actual == expected)
     if isinstance(expected, dict):
         return isinstance(actual, dict) and actual.keys() == expected.keys() \
             and all(same_value(actual[key], value)
@@ -123,8 +123,32 @@ def source_hashes() -> dict[str, str]:
             hashlib.sha256(path.read_bytes()).hexdigest() for path in paths}
 
 
+def assess_report(report: dict[str, Any], elapsed: float) -> None:
+    """Assess the selected batch, including loading and worker shutdown.
+
+    Partial checkpoints cannot pass. A subset can pass its own criteria
+    without certifying the full independent corpus.
+    """
+    complete = report["completed"] == report["requested"]
+    report.update(
+        elapsed_seconds=elapsed, time_limit_seconds=300,
+        timing_scope="model loading through batch completion and shutdown",
+        batch_complete=complete,
+        full_corpus_complete=(complete and report["requested"]
+                              == report["corpus_size"]),
+        performance_passed=complete and elapsed < 300,
+        accuracy_passed=(complete and report["exact_correct"]
+                         / report["requested"] >= 0.9),
+        schema_passed=(complete and report["schema_valid"]
+                       == report["requested"]),
+    )
+    report["passed"] = all(report[key] for key in (
+        "performance_passed", "accuracy_passed", "schema_passed",
+    ))
+
+
 def run() -> int:
-    """Save results and fail below 90% accuracy or on invalid JSON."""
+    """Fail unless the batch has valid schemas, 90% accuracy and <300 s."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--start", type=int, default=0)
@@ -165,13 +189,16 @@ def run() -> int:
             "exact_correct": sum(row["exact_correct"] for row in results),
             "results": results,
         }
+        assess_report(report, time.perf_counter() - started)
         write_json(args.output, report)
         print(f"{len(results)}/{len(selected)} {entry['id']}: "
               f"exact={entry['exact_correct']} ({entry['seconds']:.2f}s)",
               flush=True)
-    print(f"Report: {args.output}")
-    return 0 if (report["schema_valid"] == len(selected)
-                 and report["exact_correct"] / len(selected) >= 0.9) else 1
+    assess_report(report, time.perf_counter() - started)
+    write_json(args.output, report)
+    print(f"Report: {args.output} (passed={report['passed']}, "
+          f"elapsed={report['elapsed_seconds']:.2f}s)")
+    return 0 if report["passed"] else 1
 
 
 def main() -> None:
