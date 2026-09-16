@@ -1,0 +1,97 @@
+"""Greedy decoding with an exact, lazily evaluated JSON token mask."""
+
+from typing import Any
+
+import numpy as np
+from pydantic import BaseModel, Field
+
+from src.decoding.grammar import ChoiceGrammar, ObjectGrammar
+from src.io_utils import schema_string, strict_loads
+from src.models import FunctionDefinition, ParameterValue
+from src.validation.parameters import validate_parameters
+
+Grammar = ObjectGrammar | ChoiceGrammar
+
+
+class ConstrainedDecoder(BaseModel):
+    """Enforce the grammar before appending each model-selected token."""
+
+    max_tokens: int = Field(default=512, ge=1, le=4096)
+    max_bytes: int = Field(default=16384, ge=1, le=65536)
+
+    def generate(
+        self, prompt: str, grammar: Grammar, client: Any,
+    ) -> object:
+        """Generate complete JSON, or fail without returning a partial value.
+
+        Examining logits in descending order and rejecting invalid candidates
+        is exactly argmax over a mask with all invalid logits at -infinity.
+        It avoids scanning 150,000 tokens when the best token is already valid.
+        Forced structural bytes need no model call; their IDs are checked too.
+        """
+        context = client.encode(prompt)
+        output = b""
+        consumed = 0
+        while consumed < self.max_tokens:
+            complete, forced = grammar.inspect(output)
+            if complete:
+                return strict_loads(output.decode("utf-8"))
+            if forced:
+                ids = client.encode(forced.decode("utf-8"))
+                if not ids or consumed + len(ids) > self.max_tokens:
+                    raise RuntimeError("JSON generation reached token limit")
+                pieces = [client.token_bytes.get(index, b"") for index in ids]
+                if b"" in pieces or b"".join(pieces) != forced:
+                    raise RuntimeError("Tokenizer cannot encode forced syntax")
+                for piece in pieces:
+                    grammar.inspect(output + piece)
+                    output += piece
+                context = client.encode(prompt + output.decode("utf-8"))
+                consumed += len(ids)
+            else:
+                logits = np.asarray(
+                    client.logits_for_next_token(context), dtype=np.float64,
+                )
+                if logits.ndim != 1 or not np.all(np.isfinite(logits)):
+                    raise RuntimeError("Invalid model logits")
+                for token_id in np.argsort(-logits, kind="stable"):
+                    index = int(token_id)
+                    piece = client.token_bytes.get(index)
+                    if piece is None:
+                        continue
+                    if len(output) + len(piece) > self.max_bytes:
+                        continue
+                    try:
+                        grammar.inspect(output + piece)
+                    except (ValueError, RecursionError):
+                        continue
+                    output += piece
+                    context.append(index)
+                    consumed += 1
+                    break
+                else:
+                    raise RuntimeError("No valid token for the JSON schema")
+            if len(output) > self.max_bytes:
+                raise RuntimeError("Generated JSON exceeds byte limit")
+        # Completion on the final permitted step is still a successful result.
+        if grammar.inspect(output)[0]:
+            return strict_loads(output.decode("utf-8"))
+        raise RuntimeError("JSON generation reached the token limit")
+
+
+def generate_parameters(
+    prompt: str, function: FunctionDefinition, client: Any,
+) -> dict[str, ParameterValue]:
+    """Generate all arguments from the selected schema, without
+    extraction rules."""
+    from src.llm.prompts import tool_prompt
+
+    context = tool_prompt(prompt, [function])
+    context += schema_string(function.name) + ', "arguments":'
+    result = ConstrainedDecoder().generate(
+        context, ObjectGrammar.from_function(function), client,
+    )
+    if not isinstance(result, dict):
+        raise RuntimeError("Decoder returned a non-object argument value")
+    validate_parameters(function, result)
+    return result

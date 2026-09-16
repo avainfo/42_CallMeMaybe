@@ -1,14 +1,14 @@
-"""Command-line entry point for the CallMeMaybe pipeline."""
+"""Command-line pipeline with one error boundary and atomic output."""
 
 import argparse
 import sys
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from src.arguments.extractor import extract_parameters
+from src.decoding.decoder import generate_parameters
 from src.io_utils import load_function_definitions, load_input_prompts
 from src.io_utils import write_json
-from src.models import FunctionCallResult, FunctionDefinition
+from src.models import FunctionCallResult, FunctionDefinition, ParameterValue
 from src.validation.parameters import validate_parameters
 
 DEFAULT_FUNCTIONS_PATH = Path("data/input/functions_definition.json")
@@ -16,51 +16,34 @@ DEFAULT_INPUT_PATH = Path("data/input/function_calling_tests.json")
 DEFAULT_OUTPUT_PATH = Path("data/output/function_calling_results.json")
 ClientFactory = Callable[[], Any]
 Selector = Callable[[str, list[FunctionDefinition], Any], FunctionDefinition]
+Generator = Callable[[str, FunctionDefinition, Any], dict[str, ParameterValue]]
 
 
 def _default_client_factory() -> Any:
+    """Import and initialize the SDK only after input validation succeeds."""
     from src.llm.client import LLMClient
 
     return LLMClient()
 
 
 def _default_selector(
-    prompt: str,
-    functions: list[FunctionDefinition],
-    client: Any,
+    prompt: str, functions: list[FunctionDefinition], client: Any,
 ) -> FunctionDefinition:
+    """Load the production selector lazily to keep tests model-independent."""
     from src.llm.selector import select_function
 
     return select_function(prompt, functions, client)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the project's command-line argument parser.
-
-    Returns:
-        A configured argument parser.
-    """
+    """Expose the subject's three optional input and output paths."""
     parser = argparse.ArgumentParser(
-        description="Generate function-calling results from prompt inputs."
+        description="Generate schema-constrained function calls from requests."
     )
-    parser.add_argument(
-        "--functions_definition",
-        type=Path,
-        default=DEFAULT_FUNCTIONS_PATH,
-        help="function definitions JSON file",
-    )
-    parser.add_argument(
-        "--input",
-        type=Path,
-        default=DEFAULT_INPUT_PATH,
-        help="input prompts JSON file",
-    )
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=DEFAULT_OUTPUT_PATH,
-        help="function-calling results JSON file",
-    )
+    parser.add_argument("--functions_definition", type=Path,
+                        default=DEFAULT_FUNCTIONS_PATH)
+    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT_PATH)
+    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
     return parser
 
 
@@ -69,51 +52,60 @@ def run(
     *,
     client_factory: ClientFactory = _default_client_factory,
     selector: Selector = _default_selector,
+    generator: Generator = generate_parameters,
 ) -> int:
-    """Parse arguments and run the function-calling pipeline.
+    """Validate inputs, generate each call, then publish the complete batch.
 
-    Args:
-        argv: Optional arguments used instead of the process arguments.
-        client_factory: Factory used to create the LLM client.
-        selector: Function-selection implementation.
-
-    Returns:
-        A process-style status code.
+    Injectable boundaries let tests exercise errors without loading a model.
+    Errors propagate to main; no partial output replaces an existing result.
     """
     arguments = build_parser().parse_args(argv)
     functions = load_function_definitions(arguments.functions_definition)
     prompts = load_input_prompts(arguments.input)
-    client = client_factory()
+    if arguments.output.resolve() in {
+        arguments.input.resolve(), arguments.functions_definition.resolve(),
+    }:
+        raise RuntimeError("Output path must not overwrite an input file")
     results: list[FunctionCallResult] = []
-
-    for prompt in prompts:
-        selected_function = selector(prompt.prompt, functions, client)
-        parameters = extract_parameters(prompt.prompt, selected_function)
-        validate_parameters(selected_function, parameters)
-        results.append(
-            FunctionCallResult(
-                prompt=prompt.prompt,
-                name=selected_function.name,
+    client = client_factory() if prompts else None
+    for index, prompt in enumerate(prompts, start=1):
+        try:
+            function = selector(prompt.prompt, functions, client)
+            if function not in functions:
+                raise RuntimeError("Selected function is not in the catalogue")
+            parameters = generator(prompt.prompt, function, client)
+            validate_parameters(function, parameters)
+            results.append(FunctionCallResult(
+                prompt=prompt.prompt, name=function.name,
                 parameters=parameters,
-            )
-        )
-
-    output_data = [
-        result.model_dump(mode="json", by_alias=False) for result in results
-    ]
-    write_json(arguments.output, output_data)
-    print(
-        f"Wrote {len(results)} function-calling results "
-        f"to {arguments.output}."
-    )
+            ))
+        except Exception as error:
+            raise RuntimeError(f"Prompt {index}: {error}") from error
+    write_json(arguments.output, [result.model_dump() for result in results])
+    print(f"Wrote {len(results)} results to {arguments.output}.")
     return 0
 
 
+def report_error(error: BaseException) -> None:
+    """Print a bounded error even when a path or exception contains
+    bad Unicode."""
+    message = f"Error: {type(error).__name__}: {error}"[:2000]
+    encoding = getattr(sys.stderr, "encoding", None) or "utf-8"
+    safe = message.encode(encoding, errors="backslashreplace").decode(encoding)
+    try:
+        print(safe, file=sys.stderr)
+    except (OSError, UnicodeError):
+        pass
+
+
 def main() -> None:
-    """Run the CLI while keeping expected errors user-friendly."""
+    """Turn boundary failures into an error message and nonzero exit status."""
     try:
         status = run()
-    except RuntimeError as error:
-        print(f"Error: {error}", file=sys.stderr)
+    except KeyboardInterrupt:
+        report_error(RuntimeError("Interrupted by user"))
+        status = 130
+    except Exception as error:
+        report_error(error)
         status = 1
     raise SystemExit(status)
