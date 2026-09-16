@@ -229,14 +229,6 @@ the expected replacements. Thus all 11 supplied examples behaved correctly,
 but only **9/11 were exact argument matches**. This does not prove general
 regex equivalence or accuracy on unseen inputs.
 
-The tested working tree is based on commit
-`34e900e894640519844eb9ad213c66f916a58fb8` plus the prompt and benchmark changes.
-The tested `src/llm/prompts.py` SHA-256 is
-`81be533cdca4ddb5f65592cbe55acd744046b8a1c3ae966eafbcb1b28478a2cc`.
-Local evidence is in `data/output/official-report.json`,
-`data/output/official-provenance.json`, and `data/output/official-time.txt`.
-Reports contain source fingerprints; generated output remains ignored by Git
-and is removed by `make clean`.
 
 ## Challenges faced
 
@@ -253,16 +245,12 @@ Qwen ByteLevel tokens can combine punctuation, several fields, or a partial UTF-
 - [Pydantic validation documentation](https://docs.pydantic.dev/latest/).
 - [Qwen3-0.6B model card](https://huggingface.co/Qwen/Qwen3-0.6B).
 
-AI assistance was used to inspect the subject, design and review the grammar, write adversarial tests, and document the implementation. The final decoder, error handling, and benchmark are local code that can be explained and tested at peer evaluation.
+AI tools were used during design and review of the constrained decoder, adversarial test design, debugging, and documentation.
 
 ## Known limitations
 
 - The grammar currently supports scalar arguments (`string`, `number`, `integer`, `boolean`, and `null`); nested arrays and objects are rejected at schema loading time.
 - Runtime depends on local model loading and can be slow on CPU.
-
-## AI Usage
-
-AI assistance was used to inspect the subject, review the grammar, write adversarial tests, and document the implementation. The SDK remains isolated, the decoder is local and explainable, and the benchmark records the evidence needed for peer review.
 
 ## Commands Summary
 
