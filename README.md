@@ -176,23 +176,9 @@ Example:
 }
 ```
 
-## Function Selection Approach
+## Function selection approach
 
-Function selection is performed with the provided SDK.
-
-The project wrapper in `src/llm/client.py` loads `Small_LLM_Model`, encodes
-text, calls `get_logits_from_input_ids`, converts logits to NumPy arrays, and
-scores candidate continuations with mean log-probabilities.
-
-For each user prompt, `src/llm/selector.py` builds an internal prompt listing
-all available functions and their descriptions. It then scores each valid
-function name from `functions_definition.json` as a possible continuation and
-selects the highest-scoring candidate.
-
-This restricts the function-name output space to valid schema names while
-keeping selection LLM-based instead of replacing it with global keyword
-heuristics. As a result, no function outside the schema can be produced by the
-selector.
+The selector uses `ConstrainedDecoder` with `ChoiceGrammar`. The LLM sees the full catalogue and the request, while the grammar permits only JSON strings encoding names present in `functions_definition.json`. It therefore remains an LLM decision, but an invalid or unknown function name cannot be emitted. The selector does not use keyword routing or example-specific branches.
 
 ## Parameter generation
 
@@ -202,9 +188,21 @@ Production never imports or calls the former regex extractor. After the LLM choo
 
 Pydantic validates the input catalogue and output model. The independent validator checks exact parameter names, declared scalar types, finite numbers, and UTF-8-safe values before atomic serialization.
 
+## Design decisions
+
+The decoder operates on the original bytes represented by the tokenizer because a ByteLevel token may contain punctuation, several JSON characters, or part of a UTF-8 sequence. The grammar is compiled from the selected Pydantic schema and keeps required keys in definition order, which makes the state finite and reviewable. Structural bytes are forced when there is one legal continuation; otherwise the model's highest-scoring token is selected after invalid tokens have been masked. The SDK remains untouched and production code uses only its public API.
+
+## Performance analysis
+
+The target is at least 90% exact function-and-argument accuracy and less than five minutes for the evaluation batch. Every benchmark record contains exact accuracy, function accuracy, schema validity, elapsed time, forward-pass count, Python/platform details, and source hashes. The independent corpus has 160 labelled requests across ten categories. Run `PYTHONPATH=.:llm_sdk uv run python -m benchmarks.run --workers 4` on the evaluator machine for the definitive Qwen measurement; the command exits nonzero below 90% or before all cases complete. The decoder sorts logits at each free-token step, so the benchmark also exposes the resulting latency.
+
+## Challenges faced
+
+Qwen ByteLevel tokens can combine punctuation, several fields, or a partial UTF-8 scalar. Prefix validation therefore accepts incomplete but potentially valid numbers and strings while rejecting invalid escapes, control characters, unpaired surrogates, nonfinite numbers, wrong types, duplicate keys, and trailing text. The I/O boundary applies the same discipline to hostile files and model failures and publishes output only after the whole batch succeeds.
+
 ## Testing strategy
 
-`make test` runs 88 fast tests. They cover every scalar type, signed decimal and scientific number prefixes, Unicode and escaped strings, hostile tokens, wrong schemas, duplicate keys, non-UTF-8 files, atomic output failures, and a pipeline test with a scripted token-level client. `benchmarks/cases.json` is a separate 160-case oracle corpus; its expected answers are generated from fixed operands and are never inferred by production code.
+`make test` runs 88 fast tests without loading Qwen. They cover every scalar type, signed decimal and scientific number prefixes, Unicode and escaped strings, hostile tokens, wrong schemas, duplicate keys, non-UTF-8 files, atomic output failures, and a pipeline test with a scripted token-level client. `benchmarks/cases.json` is a separate 160-case oracle corpus; its expected answers are generated from fixed operands and never inferred by production code. The benchmark is the separate real-model check.
 
 ## Resources
 
@@ -222,11 +220,7 @@ AI assistance was used to inspect the subject, design and review the grammar, wr
 
 ## AI Usage
 
-AI assistance was used to help inspect, implement, test, and document this V1
-pipeline. The implementation remains reviewable: the SDK stays isolated,
-production function selection uses the provided LLM SDK, deterministic V1
-argument extraction is explicit in project code, and behavior is covered by
-unit and lightweight integration tests.
+AI assistance was used to inspect the subject, review the grammar, write adversarial tests, and document the implementation. The SDK remains isolated, the decoder is local and explainable, and the benchmark records the evidence needed for peer review.
 
 ## Commands Summary
 
