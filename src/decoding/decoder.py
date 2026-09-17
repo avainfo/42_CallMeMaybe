@@ -73,7 +73,6 @@ class ConstrainedDecoder(BaseModel):
                     raise RuntimeError("No valid token for the JSON schema")
             if len(output) > self.max_bytes:
                 raise RuntimeError("Generated JSON exceeds byte limit")
-        # Completion on the final permitted step is still a successful result.
         if grammar.inspect(output)[0]:
             return strict_loads(output.decode("utf-8"))
         raise RuntimeError("JSON generation reached the token limit")
