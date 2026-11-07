@@ -4,6 +4,7 @@ import argparse
 from functools import partial
 import sys
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Callable, Sequence
 
 from src.decoding.decoder import TraceCallback, generate_parameters
@@ -54,7 +55,37 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Displayconstrained decoding events on stderr.",
     )
+    parser.add_argument(
+        "--profile",
+        action="store_true",
+        help="Display inference timings and model call counts on stderr.",
+    )
     return parser
+
+
+def _profile_stage(
+    index: int,
+    phase: str,
+    started: float,
+    calls_before: int | None,
+    client: Any,
+) -> None:
+    """Report a pipeline stage duration and its model forward passes."""
+    calls_after = getattr(client, "calls", None)
+
+    if type(calls_before) is int and type(calls_after) is int:
+        calls = str(calls_after - calls_before)
+    else:
+        calls = "n/a"
+
+    elapsed = perf_counter() - started
+
+    print(
+        f"[profile] request={index} phase={phase} "
+        f"elapsed={elapsed:.3f}s model_calls={calls}",
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 def run(
@@ -86,14 +117,22 @@ def run(
     client = client_factory() if prompts else None
     for index, prompt in enumerate(prompts, start=1):
         try:
+            if arguments.profile:
+                started = perf_counter()
+                calls_before = getattr(client, "calls", None)
             if arguments.trace:
                 print(
                     f"[trace] REQUEST {index}/{len(prompts)}: SELECT",
                     file=sys.stderr,
                 )
             function = selector(prompt.prompt, functions, client)
+            if arguments.profile:
+                _profile_stage(index, "select", started, calls_before, client)
             if function not in functions:
                 raise RuntimeError("Selected function is not in the catalogue")
+            if arguments.profile:
+                started = perf_counter()
+                calls_before = getattr(client, "calls", None)
             if arguments.trace:
                 print(
                     f"[trace] REQUEST {index}/{len(prompts)}: "
@@ -101,6 +140,10 @@ def run(
                     file=sys.stderr,
                 )
             parameters = generator(prompt.prompt, function, client)
+            if arguments.profile:
+                _profile_stage(
+                    index, "arguments", started, calls_before, client
+                )
             validate_parameters(function, parameters)
             parameters = normalize_parameters(function, parameters)
             results.append(
