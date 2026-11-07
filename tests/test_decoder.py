@@ -153,3 +153,34 @@ def test_missing_legal_token_is_an_error() -> None:
         ConstrainedDecoder().generate(
             "TEST", ChoiceGrammar(choices=[b'"a"', b"true"]), NoTokenClient(),
         )
+
+
+def test_decoder_trace_callback() -> None:
+    """Observe generation without changing the decoded result."""
+    events: list[tuple[str, bytes, int | None]] = []
+
+    def record(
+        kind: str,
+        data: bytes,
+        token_id: int | None,
+    ) -> None:
+        events.append((kind, data, token_id))
+
+    grammar = ObjectGrammar.from_function(function("boolean"))
+    client = ScriptedClient(targets=[b'{"value":true}'])
+
+    result = ConstrainedDecoder().generate(
+        "TEST",
+        grammar,
+        client,
+        trace=record,
+    )
+
+    assert result == {"value": True}
+
+    kinds = [kind for kind, _, _ in events]
+
+    assert "forced" in kinds
+    assert "accepted" in kinds
+    assert kinds[-1] == "complete"
+    assert events[-1][1] == b'{"value":true}'
