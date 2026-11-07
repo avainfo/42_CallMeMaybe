@@ -1,11 +1,12 @@
 """Command-line pipeline with one error boundary and atomic output."""
 
 import argparse
+from functools import partial
 import sys
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from src.decoding.decoder import generate_parameters
+from src.decoding.decoder import TraceCallback, generate_parameters
 from src.io_utils import load_function_definitions, load_input_prompts
 from src.io_utils import write_json
 from src.models import FunctionCallResult, FunctionDefinition, ParameterValue
@@ -15,8 +16,8 @@ DEFAULT_FUNCTIONS_PATH = Path("data/input/functions_definition.json")
 DEFAULT_INPUT_PATH = Path("data/input/function_calling_tests.json")
 DEFAULT_OUTPUT_PATH = Path("data/output/function_calling_results.json")
 ClientFactory = Callable[[], Any]
-Selector = Callable[[str, list[FunctionDefinition], Any], FunctionDefinition]
-Generator = Callable[[str, FunctionDefinition, Any], dict[str, ParameterValue]]
+Selector = Callable[..., FunctionDefinition]
+Generator = Callable[..., dict[str, ParameterValue]]
 
 
 def _default_client_factory() -> Any:
@@ -27,12 +28,15 @@ def _default_client_factory() -> Any:
 
 
 def _default_selector(
-    prompt: str, functions: list[FunctionDefinition], client: Any,
+    prompt: str,
+    functions: list[FunctionDefinition],
+    client: Any,
+    trace: TraceCallback | None = None,
 ) -> FunctionDefinition:
     """Load the production selector lazily to keep tests model-independent."""
     from src.llm.selector import select_function
 
-    return select_function(prompt, functions, client)
+    return select_function(prompt, functions, client, trace)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,10 +44,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Generate schema-constrained function calls from requests."
     )
-    parser.add_argument("--functions_definition", type=Path,
-                        default=DEFAULT_FUNCTIONS_PATH)
+    parser.add_argument(
+        "--functions_definition", type=Path, default=DEFAULT_FUNCTIONS_PATH
+    )
     parser.add_argument("--input", type=Path, default=DEFAULT_INPUT_PATH)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
+    parser.add_argument(
+        "--trace",
+        action="store_true",
+        help="Displayconstrained decoding events on stderr.",
+    )
     return parser
 
 
@@ -60,25 +70,45 @@ def run(
     Errors propagate to main; no partial output replaces an existing result.
     """
     arguments = build_parser().parse_args(argv)
+    if arguments.trace:
+        from src.decoding.trace import print_trace
+
+        selector = partial(selector, trace=print_trace)
+        generator = partial(generator, trace=print_trace)
     functions = load_function_definitions(arguments.functions_definition)
     prompts = load_input_prompts(arguments.input)
     if arguments.output.resolve() in {
-        arguments.input.resolve(), arguments.functions_definition.resolve(),
+        arguments.input.resolve(),
+        arguments.functions_definition.resolve(),
     }:
         raise RuntimeError("Output path must not overwrite an input file")
     results: list[FunctionCallResult] = []
     client = client_factory() if prompts else None
     for index, prompt in enumerate(prompts, start=1):
         try:
+            if arguments.trace:
+                print(
+                    f"[trace] REQUEST {index}/{len(prompts)}: SELECT",
+                    file=sys.stderr,
+                )
             function = selector(prompt.prompt, functions, client)
             if function not in functions:
                 raise RuntimeError("Selected function is not in the catalogue")
+            if arguments.trace:
+                print(
+                    f"[trace] REQUEST {index}/{len(prompts)}: "
+                    f"ARGUMENTS ({function.name})",
+                    file=sys.stderr,
+                )
             parameters = generator(prompt.prompt, function, client)
             validate_parameters(function, parameters)
-            results.append(FunctionCallResult(
-                prompt=prompt.prompt, name=function.name,
-                parameters=parameters,
-            ))
+            results.append(
+                FunctionCallResult(
+                    prompt=prompt.prompt,
+                    name=function.name,
+                    parameters=parameters,
+                )
+            )
         except Exception as error:
             raise RuntimeError(f"Prompt {index}: {error}") from error
     write_json(arguments.output, [result.model_dump() for result in results])
