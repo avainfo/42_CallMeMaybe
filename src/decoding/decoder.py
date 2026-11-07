@@ -1,6 +1,6 @@
 """Greedy decoding with an exact, lazily evaluated JSON token mask."""
 
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from src.models import FunctionDefinition, ParameterValue
 from src.validation.parameters import validate_parameters
 
 Grammar = ObjectGrammar | ChoiceGrammar
+TraceCallback = Callable[[str, bytes, int | None], None]
 
 
 class ConstrainedDecoder(BaseModel):
@@ -20,7 +21,11 @@ class ConstrainedDecoder(BaseModel):
     max_bytes: int = Field(default=16384, ge=1, le=65536)
 
     def generate(
-        self, prompt: str, grammar: Grammar, client: Any,
+        self,
+        prompt: str,
+        grammar: Grammar,
+        client: Any,
+        trace: TraceCallback | None = None,
     ) -> object:
         """Generate complete JSON, or fail without returning a partial value.
 
@@ -35,6 +40,8 @@ class ConstrainedDecoder(BaseModel):
         while consumed < self.max_tokens:
             complete, forced = grammar.inspect(output)
             if complete:
+                if trace is not None:
+                    trace("complete", output, None)
                 return strict_loads(output.decode("utf-8"))
             if forced:
                 ids = client.encode(forced.decode("utf-8"))
@@ -43,17 +50,21 @@ class ConstrainedDecoder(BaseModel):
                 pieces = [client.token_bytes.get(index, b"") for index in ids]
                 if b"" in pieces or b"".join(pieces) != forced:
                     raise RuntimeError("Tokenizer cannot encode forced syntax")
-                for piece in pieces:
+                for tk_id, piece in zip(ids, pieces):
                     grammar.inspect(output + piece)
                     output += piece
+                    if trace is not None:
+                        trace("forced", piece, tk_id)
                 context = client.encode(prompt + output.decode("utf-8"))
                 consumed += len(ids)
             else:
                 logits = np.asarray(
-                    client.logits_for_next_token(context), dtype=np.float64,
+                    client.logits_for_next_token(context),
+                    dtype=np.float64,
                 )
                 if logits.ndim != 1 or not np.all(np.isfinite(logits)):
                     raise RuntimeError("Invalid model logits")
+                rejected = 0
                 for token_id in np.argsort(-logits, kind="stable"):
                     index = int(token_id)
                     piece = client.token_bytes.get(index)
@@ -64,22 +75,32 @@ class ConstrainedDecoder(BaseModel):
                     try:
                         grammar.inspect(output + piece)
                     except (ValueError, RecursionError):
+                        if trace is not None and rejected < 2:
+                            trace("rejected", piece, index)
+                            rejected += 1
                         continue
                     output += piece
                     context.append(index)
                     consumed += 1
+                    if trace is not None:
+                        trace("accepted", piece, index)
                     break
                 else:
                     raise RuntimeError("No valid token for the JSON schema")
             if len(output) > self.max_bytes:
                 raise RuntimeError("Generated JSON exceeds byte limit")
         if grammar.inspect(output)[0]:
+            if trace is not None:
+                trace("complete", output, None)
             return strict_loads(output.decode("utf-8"))
         raise RuntimeError("JSON generation reached the token limit")
 
 
 def generate_parameters(
-    prompt: str, function: FunctionDefinition, client: Any,
+    prompt: str,
+    function: FunctionDefinition,
+    client: Any,
+    trace: TraceCallback | None = None,
 ) -> dict[str, ParameterValue]:
     """Generate all arguments from the selected schema, without
     extraction rules."""
@@ -88,7 +109,10 @@ def generate_parameters(
     context = tool_prompt(prompt, [function])
     context += schema_string(function.name) + ', "arguments":'
     result = ConstrainedDecoder().generate(
-        context, ObjectGrammar.from_function(function), client,
+        context,
+        ObjectGrammar.from_function(function),
+        client,
+        trace=trace,
     )
     if not isinstance(result, dict):
         raise RuntimeError("Decoder returned a non-object argument value")

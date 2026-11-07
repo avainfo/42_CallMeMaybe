@@ -33,7 +33,21 @@ def tool_prompt(request: str, functions: list[FunctionDefinition]) -> str:
         "<|im_start|>system\n"
         "You are a precise function-calling assistant. "
         "Extract arguments from the request; do not execute the function. "
-        "Preserve strings exactly. Respect negation and parameter roles. "
+
+        "Respect negation and parameter roles. "
+        "For string arguments, identify the requested value and copy "
+        "its characters verbatim. Preserve original single quotes, "
+        "double quotes, backslashes, braces, whitespace and punctuation. "
+        "Use JSON escaping when necessary; never replace characters "
+        "just to simplify JSON serialization. "
+        "For named resources such as databases, extract the actual "
+        "resource name, not its generic category. "
+        "Do not invent suffixes, prefixes or underscores. "
+
+        'Example of literal text preservation: the text She said "OK" '
+        'must be serialized as the JSON string "She said \\"OK\\"". '
+        'Escaping a quote for JSON does not mean changing the quote '
+        'character in the underlying string. '
 
         "Use parameter names as semantic guidance: "
         "a source or source_string is the complete original text; "

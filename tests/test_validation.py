@@ -3,7 +3,7 @@
 import pytest
 
 from src.models import FunctionDefinition, ParameterValue, ValueDefinition
-from src.validation.parameters import validate_parameters
+from src.validation.parameters import normalize_parameters, validate_parameters
 
 
 def _function() -> FunctionDefinition:
@@ -71,3 +71,63 @@ def test_validate_parameters_rejects_bool_as_number() -> None:
 
     with pytest.raises(RuntimeError, match="must be number"):
         validate_parameters(_function(), parameters)
+
+
+def test_normalize_parameters_converts_number_to_float() -> None:
+    """Convert exactly representable integers declared as numbers."""
+    parameters: dict[str, ParameterValue] = {
+        "name": "ada",
+        "count": 3,
+        "enabled": True,
+    }
+
+    result = normalize_parameters(_function(), parameters)
+
+    assert result["count"] == 3.0
+    assert type(result["count"]) is float
+    assert type(result["enabled"]) is bool
+    assert type(parameters["count"]) is int
+
+
+def test_normalize_parameters_preserves_float() -> None:
+    """Keep existing floating-point values unchanged."""
+    parameters: dict[str, ParameterValue] = {
+        "name": "ada",
+        "count": 2.5,
+        "enabled": False,
+    }
+
+    result = normalize_parameters(_function(), parameters)
+
+    assert result["count"] == 2.5
+    assert type(result["count"]) is float
+
+
+def test_normalize_parameters_preserves_precision() -> None:
+    """Do not round integers beyond float's exact precision."""
+    large = 2**53 + 1
+    parameters: dict[str, ParameterValue] = {
+        "name": "ada",
+        "count": large,
+        "enabled": False,
+    }
+
+    result = normalize_parameters(_function(), parameters)
+
+    assert result["count"] == large
+    assert type(result["count"]) is int
+
+
+def test_normalize_parameters_handles_float_overflow() -> None:
+    """Keep integers that cannot be represented as finite floats."""
+    large = 10**400
+    parameters: dict[str, ParameterValue] = {
+        "name": "ada",
+        "count": large,
+        "enabled": False,
+    }
+
+    result = normalize_parameters(_function(), parameters)
+
+    assert result["count"] == large
+    assert type(result["count"]) is int
