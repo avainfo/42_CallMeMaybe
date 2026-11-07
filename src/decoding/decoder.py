@@ -77,12 +77,16 @@ class ConstrainedDecoder(BaseModel):
                     output += piece
                     context.append(index)
                     consumed += 1
+                    if trace is not None:
+                        trace("accepted", piece, index)
                     break
                 else:
                     raise RuntimeError("No valid token for the JSON schema")
             if len(output) > self.max_bytes:
                 raise RuntimeError("Generated JSON exceeds byte limit")
         if grammar.inspect(output)[0]:
+            if trace is not None:
+                trace("complete", output, None)
             return strict_loads(output.decode("utf-8"))
         raise RuntimeError("JSON generation reached the token limit")
 
