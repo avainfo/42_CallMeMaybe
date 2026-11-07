@@ -1,6 +1,7 @@
 """Independent syntax, Unicode, schema and adversarial token-mask checks."""
 
 import json
+from typing import Any
 
 import numpy as np
 import pytest
@@ -8,6 +9,7 @@ from pydantic import BaseModel
 
 from src.decoding.decoder import ConstrainedDecoder
 from src.decoding.grammar import ChoiceGrammar, ObjectGrammar
+from src.decoding.trace import format_trace_event, print_trace
 from src.io_utils import strict_loads
 from src.models import FunctionDefinition, ScalarType, ValueDefinition
 from tests.fakes import ScriptedClient
@@ -184,3 +186,24 @@ def test_decoder_trace_callback() -> None:
     assert "accepted" in kinds
     assert kinds[-1] == "complete"
     assert events[-1][1] == b'{"value":true}'
+
+
+def test_trace_format_preserves_raw_bytes() -> None:
+    """Display partial UTF-8 tokens without decoding errors."""
+    result = format_trace_event("accepted", b"\xf0\x9f", 42)
+
+    assert "ACCEPTED" in result
+    assert "token=42" in result
+    assert r"\xf0\x9f" in result
+
+
+def test_trace_output_uses_stderr(capsys: Any) -> None:
+    """Keep tracing separate from the normal program output."""
+    print_trace("forced", b'{"count":', 123)
+
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "[trace] FORCED" in captured.err
+    assert "token=123" in captured.err
+    assert "count" in captured.err
