@@ -108,7 +108,7 @@ def generate_parameters(
         context,
         ObjectGrammar.from_function(function),
         client,
-        trace=trace
+        trace=trace,
     )
     if not isinstance(result, dict):
         raise RuntimeError("Decoder returned a non-object argument value")

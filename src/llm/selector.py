@@ -19,10 +19,12 @@ def select_function(
     call format."""
     if not functions:
         raise RuntimeError("No function definitions available")
-    grammar = ChoiceGrammar(choices=[
-        schema_string(function.name).encode("ascii")
-        for function in functions
-    ])
+    grammar = ChoiceGrammar(
+        choices=[
+            schema_string(function.name).encode("ascii")
+            for function in functions
+        ]
+    )
     name = ConstrainedDecoder().generate(
         tool_prompt(user_prompt, functions),
         grammar,
