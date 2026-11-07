@@ -21,11 +21,11 @@ class ConstrainedDecoder(BaseModel):
     max_bytes: int = Field(default=16384, ge=1, le=65536)
 
     def generate(
-            self,
-            prompt: str,
-            grammar: Grammar,
-            client: Any,
-            trace: TraceCallback | None = None
+        self,
+        prompt: str,
+        grammar: Grammar,
+        client: Any,
+        trace: TraceCallback | None = None,
     ) -> object:
         """Generate complete JSON, or fail without returning a partial value.
 
@@ -59,7 +59,8 @@ class ConstrainedDecoder(BaseModel):
                 consumed += len(ids)
             else:
                 logits = np.asarray(
-                    client.logits_for_next_token(context), dtype=np.float64,
+                    client.logits_for_next_token(context),
+                    dtype=np.float64,
                 )
                 if logits.ndim != 1 or not np.all(np.isfinite(logits)):
                     raise RuntimeError("Invalid model logits")
@@ -92,7 +93,10 @@ class ConstrainedDecoder(BaseModel):
 
 
 def generate_parameters(
-    prompt: str, function: FunctionDefinition, client: Any,
+    prompt: str,
+    function: FunctionDefinition,
+    client: Any,
+    trace: TraceCallback | None = None,
 ) -> dict[str, ParameterValue]:
     """Generate all arguments from the selected schema, without
     extraction rules."""
@@ -101,7 +105,10 @@ def generate_parameters(
     context = tool_prompt(prompt, [function])
     context += schema_string(function.name) + ', "arguments":'
     result = ConstrainedDecoder().generate(
-        context, ObjectGrammar.from_function(function), client,
+        context,
+        ObjectGrammar.from_function(function),
+        client,
+        trace=trace
     )
     if not isinstance(result, dict):
         raise RuntimeError("Decoder returned a non-object argument value")
