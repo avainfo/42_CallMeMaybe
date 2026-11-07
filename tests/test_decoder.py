@@ -18,23 +18,34 @@ from tests.fakes import ScriptedClient
 def function(kind: ScalarType = "string") -> FunctionDefinition:
     """Build an arbitrary function unrelated to demonstration names."""
     return FunctionDefinition(
-        name="unseen_operation", description="Independent test function",
+        name="unseen_operation",
+        description="Independent test function",
         parameters={"value": ValueDefinition(type=kind)},
         returns=ValueDefinition(type="null"),
     )
 
 
-@pytest.mark.parametrize("kind,value", [
-    ("number", b"0"), ("number", b"-0.25"), ("number", b"1e+3"),
-    ("number", b"-2.5E-3"), ("integer", b"-42"),
-    ("boolean", b"true"), ("boolean", b"false"), ("null", b"null"),
-    ("string", b'""'), ("string", b'"a\\n\\t\\b\\f\\r\\/b"'),
-    ("string", b'"say \\"hello\\""'),
-    ("string", '"café 東京 😀"'.encode()),
-    ("string", b'"\\ud83d\\ude00"'),
-])
+@pytest.mark.parametrize(
+    "kind,value",
+    [
+        ("number", b"0"),
+        ("number", b"-0.25"),
+        ("number", b"1e+3"),
+        ("number", b"-2.5E-3"),
+        ("integer", b"-42"),
+        ("boolean", b"true"),
+        ("boolean", b"false"),
+        ("null", b"null"),
+        ("string", b'""'),
+        ("string", b'"a\\n\\t\\b\\f\\r\\/b"'),
+        ("string", b'"say \\"hello\\""'),
+        ("string", '"café 東京 😀"'.encode()),
+        ("string", b'"\\ud83d\\ude00"'),
+    ],
+)
 def test_every_byte_prefix_and_constrained_generation(
-    kind: ScalarType, value: bytes,
+    kind: ScalarType,
+    value: bytes,
 ) -> None:
     """Accept every prefix and reconstruct exact values through
     masked logits."""
@@ -51,21 +62,38 @@ def test_every_byte_prefix_and_constrained_generation(
     assert result == strict_loads(target.decode())
 
 
-@pytest.mark.parametrize("kind,value", [
-    ("number", b"NaN"), ("number", b"Infinity"),
-    ("number", b"-Infinity"), ("number", b"01"),
-    ("number", b"+1"), ("number", b".5"), ("number", b"1."),
-    ("number", b"1e"), ("number", b"1e+"), ("number", b"1e999"),
-    ("number", b"true"), ("integer", b"1.5"),
-    ("boolean", b"0"), ("boolean", b'"false"'),
-    ("null", b"false"), ("string", b'"\\q"'),
-    ("string", b'"\\uZZZZ"'), ("string", b'"\n"'),
-    ("string", b'"\\ud800"'), ("string", b'"\\udc00"'),
-    ("string", b'"\\ud800\\u0041"'), ("string", b'"\xff"'),
-    ("string", b'"\xed\xa0\x80"'), ("string", b'"\xc0\xaf"'),
-])
+@pytest.mark.parametrize(
+    "kind,value",
+    [
+        ("number", b"NaN"),
+        ("number", b"Infinity"),
+        ("number", b"-Infinity"),
+        ("number", b"01"),
+        ("number", b"+1"),
+        ("number", b".5"),
+        ("number", b"1."),
+        ("number", b"1e"),
+        ("number", b"1e+"),
+        ("number", b"1e999"),
+        ("number", b"true"),
+        ("integer", b"1.5"),
+        ("boolean", b"0"),
+        ("boolean", b'"false"'),
+        ("null", b"false"),
+        ("string", b'"\\q"'),
+        ("string", b'"\\uZZZZ"'),
+        ("string", b'"\n"'),
+        ("string", b'"\\ud800"'),
+        ("string", b'"\\udc00"'),
+        ("string", b'"\\ud800\\u0041"'),
+        ("string", b'"\xff"'),
+        ("string", b'"\xed\xa0\x80"'),
+        ("string", b'"\xc0\xaf"'),
+    ],
+)
 def test_invalid_json_and_wrong_types_are_never_allowed(
-    kind: ScalarType, value: bytes,
+    kind: ScalarType,
+    value: bytes,
 ) -> None:
     """Reject invalid scalars before they can complete an output object."""
     grammar = ObjectGrammar.from_function(function(kind))
@@ -73,11 +101,17 @@ def test_invalid_json_and_wrong_types_are_never_allowed(
         grammar.inspect(b'{"value": ' + value + b"}")
 
 
-@pytest.mark.parametrize("data", [
-    b"{}", b'{"wrong": 1}', b'{"value": 1, "extra": 2}',
-    b'{"value": 1, "value": 2}', b'{"value": 1,}',
-    b'{"value": 1} prose',
-])
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"{}",
+        b'{"wrong": 1}',
+        b'{"value": 1, "extra": 2}',
+        b'{"value": 1, "value": 2}',
+        b'{"value": 1,}',
+        b'{"value": 1} prose',
+    ],
+)
 def test_exact_object_keys_and_termination(data: bytes) -> None:
     """Reject omissions, duplicates, extras, trailing commas and prose."""
     with pytest.raises(ValueError):
@@ -89,7 +123,8 @@ def test_invalid_highest_logits_are_masked() -> None:
     trailing text."""
     target = b'{"value":-2.5e+3}'
     result = ConstrainedDecoder().generate(
-        "TEST", ObjectGrammar.from_function(function("number")),
+        "TEST",
+        ObjectGrammar.from_function(function("number")),
         ScriptedClient(targets=[target]),
     )
     assert result == {"value": -2500.0}
@@ -98,10 +133,13 @@ def test_invalid_highest_logits_are_masked() -> None:
 def test_token_can_span_fields() -> None:
     """Check every byte of a token crossing string, punctuation and boolean."""
     fn = FunctionDefinition(
-        name="new", description="Test", parameters={
+        name="new",
+        description="Test",
+        parameters={
             "x": ValueDefinition(type="string"),
             "y": ValueDefinition(type="boolean"),
-        }, returns=ValueDefinition(type="null"),
+        },
+        returns=ValueDefinition(type="null"),
     )
     grammar = ObjectGrammar.from_function(fn)
     assert grammar.inspect(b'{"x": "yes", "y": false}')[0]
@@ -127,17 +165,24 @@ def test_limits_and_empty_objects() -> None:
     grammar = ObjectGrammar.from_function(function())
     with pytest.raises(RuntimeError, match="token limit"):
         ConstrainedDecoder(max_tokens=2).generate(
-            "TEST", grammar, ScriptedClient(targets=[b'{"value": "long"}']),
+            "TEST",
+            grammar,
+            ScriptedClient(targets=[b'{"value": "long"}']),
         )
     fn = function().model_copy(update={"parameters": {}})
-    assert ConstrainedDecoder().generate(
-        "TEST", ObjectGrammar.from_function(fn),
-        ScriptedClient(targets=[b"{}"]),
-    ) == {}
+    assert (
+        ConstrainedDecoder().generate(
+            "TEST",
+            ObjectGrammar.from_function(fn),
+            ScriptedClient(targets=[b"{}"]),
+        )
+        == {}
+    )
 
 
 def test_missing_legal_token_is_an_error() -> None:
     """Fail closed when no available token can continue the schema."""
+
     class NoTokenClient(BaseModel):
         """Return an unusable vocabulary after initial tokenization."""
 
@@ -153,7 +198,9 @@ def test_missing_legal_token_is_an_error() -> None:
 
     with pytest.raises(RuntimeError, match="No valid token"):
         ConstrainedDecoder().generate(
-            "TEST", ChoiceGrammar(choices=[b'"a"', b"true"]), NoTokenClient(),
+            "TEST",
+            ChoiceGrammar(choices=[b'"a"', b"true"]),
+            NoTokenClient(),
         )
 
 
@@ -207,3 +254,32 @@ def test_trace_output_uses_stderr(capsys: Any) -> None:
     assert "[trace] FORCED" in captured.err
     assert "token=123" in captured.err
     assert "count" in captured.err
+
+
+def test_trace_reports_rejected_candidates() -> None:
+    """Report rejected model tokens without changing generation."""
+    events: list[tuple[str, bytes, int | None]] = []
+
+    def record(
+        kind: str,
+        data: bytes,
+        token_id: int | None,
+    ) -> None:
+        events.append((kind, data, token_id))
+
+    grammar = ObjectGrammar.from_function(function("boolean"))
+    client = ScriptedClient(targets=[b'{"value":true}'])
+
+    result = ConstrainedDecoder().generate(
+        "TEST",
+        grammar,
+        client,
+        trace=record,
+    )
+
+    assert result == {"value": True}
+
+    rejected = [event for event in events if event[0] == "rejected"]
+    assert rejected
+    assert any(event[0] == "accepted" for event in events)
+    assert events[-1][0] == "complete"

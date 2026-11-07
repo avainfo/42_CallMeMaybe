@@ -10,7 +10,7 @@ from src.decoding.decoder import TraceCallback, generate_parameters
 from src.io_utils import load_function_definitions, load_input_prompts
 from src.io_utils import write_json
 from src.models import FunctionCallResult, FunctionDefinition, ParameterValue
-from src.validation.parameters import validate_parameters
+from src.validation.parameters import normalize_parameters, validate_parameters
 
 DEFAULT_FUNCTIONS_PATH = Path("data/input/functions_definition.json")
 DEFAULT_INPUT_PATH = Path("data/input/function_calling_tests.json")
@@ -102,6 +102,7 @@ def run(
                 )
             parameters = generator(prompt.prompt, function, client)
             validate_parameters(function, parameters)
+            parameters = normalize_parameters(function, parameters)
             results.append(
                 FunctionCallResult(
                     prompt=prompt.prompt,

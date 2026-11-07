@@ -64,6 +64,7 @@ class ConstrainedDecoder(BaseModel):
                 )
                 if logits.ndim != 1 or not np.all(np.isfinite(logits)):
                     raise RuntimeError("Invalid model logits")
+                rejected = 0
                 for token_id in np.argsort(-logits, kind="stable"):
                     index = int(token_id)
                     piece = client.token_bytes.get(index)
@@ -74,6 +75,9 @@ class ConstrainedDecoder(BaseModel):
                     try:
                         grammar.inspect(output + piece)
                     except (ValueError, RecursionError):
+                        if trace is not None and rejected < 2:
+                            trace("rejected", piece, index)
+                            rejected += 1
                         continue
                     output += piece
                     context.append(index)

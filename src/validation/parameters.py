@@ -33,8 +33,9 @@ def _validate_type(
     try:
         check_json_values(value)
     except ValueError as error:
-        raise RuntimeError(f"Invalid parameter '{parameter_name}': {error}") \
-            from error
+        raise RuntimeError(
+            f"Invalid parameter '{parameter_name}': {error}"
+        ) from error
 
 
 def validate_parameters(
@@ -52,3 +53,30 @@ def validate_parameters(
         raise RuntimeError(f"Unexpected parameter(s): {', '.join(extra)}")
     for name, definition in function.parameters.items():
         _validate_type(name, definition.type, parameters[name])
+
+
+def normalize_parameters(
+    function: FunctionDefinition,
+    parameters: dict[str, ParameterValue],
+) -> dict[str, ParameterValue]:
+    """Normalize JSON numbers without losing integer precision."""
+    normalized = parameters.copy()
+
+    for name, definition in function.parameters.items():
+        if definition.type != "number":
+            continue
+
+        value = normalized.get(name)
+
+        if type(value) is not int:
+            continue
+
+        try:
+            floating = float(value)
+        except OverflowError:
+            continue
+
+        if math.isfinite(floating) and int(floating) == value:
+            normalized[name] = floating
+
+    return normalized
