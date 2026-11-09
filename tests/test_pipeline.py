@@ -2,10 +2,12 @@
 
 import json
 from pathlib import Path
+from time import perf_counter
+from types import SimpleNamespace
 
 import pytest
 
-from src.cli import run
+from src.cli import run, _profile_stage
 from tests.fakes import ScriptedClient
 
 
@@ -78,3 +80,29 @@ def test_pipeline_uses_decoder_with_new_functions(
         assert captured.err.count("[trace] COMPLETE") == 2
     else:
         assert captured.err == ""
+
+
+def test_profile_stage_reports_token_count(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Report per-stage deltas rather than cumulative counters."""
+    client = SimpleNamespace(
+        calls=6,
+        processed_input_tokens=1200,
+    )
+
+    _profile_stage(
+        index=1,
+        phase="select",
+        started=perf_counter(),
+        calls_before=4,
+        tokens_before=900,
+        client=client,
+    )
+
+    captured = capsys.readouterr()
+
+    assert captured.out == ""
+    assert "phase=select" in captured.err
+    assert "model_calls=2" in captured.err
+    assert "input_tokens=300" in captured.err

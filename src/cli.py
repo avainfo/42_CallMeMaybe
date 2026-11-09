@@ -68,21 +68,29 @@ def _profile_stage(
     phase: str,
     started: float,
     calls_before: int | None,
+    tokens_before: int | None,
     client: Any,
 ) -> None:
-    """Report a pipeline stage duration and its model forward passes."""
+    """Report inference duration, forward passes and input tokens."""
     calls_after = getattr(client, "calls", None)
+    tokens_after = getattr(client, "processed_input_tokens", None)
 
     if type(calls_before) is int and type(calls_after) is int:
         calls = str(calls_after - calls_before)
     else:
         calls = "n/a"
 
+    if type(tokens_before) is int and type(tokens_after) is int:
+        tokens = str(tokens_after - tokens_before)
+    else:
+        tokens = "n/a"
+
     elapsed = perf_counter() - started
 
     print(
         f"[profile] request={index} phase={phase} "
-        f"elapsed={elapsed:.3f}s model_calls={calls}",
+        f"elapsed={elapsed:.3f}s model_calls={calls} "
+        f"input_tokens={tokens}",
         file=sys.stderr,
         flush=True,
     )
@@ -120,6 +128,7 @@ def run(
             if arguments.profile:
                 started = perf_counter()
                 calls_before = getattr(client, "calls", None)
+                tokens_before = getattr(client, "processed_input_tokens", None)
             if arguments.trace:
                 print(
                     f"[trace] REQUEST {index}/{len(prompts)}: SELECT",
@@ -127,7 +136,14 @@ def run(
                 )
             function = selector(prompt.prompt, functions, client)
             if arguments.profile:
-                _profile_stage(index, "select", started, calls_before, client)
+                _profile_stage(
+                    index,
+                    "select",
+                    started,
+                    calls_before,
+                    tokens_before,
+                    client,
+                )
             if function not in functions:
                 raise RuntimeError("Selected function is not in the catalogue")
             if arguments.profile:
@@ -142,7 +158,12 @@ def run(
             parameters = generator(prompt.prompt, function, client)
             if arguments.profile:
                 _profile_stage(
-                    index, "arguments", started, calls_before, client
+                    index,
+                    "arguments",
+                    started,
+                    calls_before,
+                    tokens_before,
+                    client,
                 )
             validate_parameters(function, parameters)
             parameters = normalize_parameters(function, parameters)
