@@ -61,7 +61,7 @@ class LLMClient(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     device: str = "cpu"
-    threads: int = Field(default=4, ge=1, le=64)
+    threads: int = Field(default=8, ge=1, le=64)
     max_context_tokens: int = Field(default=8192, ge=128, le=32768)
     _sdk: Any = PrivateAttr(default=None)
     _token_bytes: dict[int, bytes] = PrivateAttr(default_factory=dict)
