@@ -149,6 +149,7 @@ def run(
             if arguments.profile:
                 started = perf_counter()
                 calls_before = getattr(client, "calls", None)
+                tokens_before = getattr(client, "processed_input_tokens", None)
             if arguments.trace:
                 print(
                     f"[trace] REQUEST {index}/{len(prompts)}: "
