@@ -194,41 +194,64 @@ The decoder operates on the original bytes represented by the tokenizer because 
 
 ## Performance analysis
 
-The target is at least 90% exact function-and-argument accuracy, 100% schema-valid
-results, and strictly less than 300 seconds for the evaluated batch. Numeric
-comparisons use equality without absolute or relative tolerance; booleans are
-not numbers. Numerically equal JSON values such as `1000` and `1e3` compare
-equal, while different parsed numeric values do not.
+The project targets 100% schema-valid JSON outputs, at least 90%
+function-calling accuracy, and a batch execution time below 300 seconds.
 
-Run the independent 160-case corpus with:
+The production pipeline uses Qwen3-0.6B with constrained decoding.
+Every model forward pass processes the full input context because the
+provided SDK does not expose KV-cache reuse.
+
+### CPU optimization
+
+The default number of CPU inference threads was increased from four
+to eight after benchmarking the same 11 requests on the development
+workstation.
+
+| Configuration |   Elapsed time |
+| ------------- | -------------: |
+| 4 CPU threads | 266.70 seconds |
+| 8 CPU threads | 168.49 seconds |
+
+This represents a 36.8% reduction in wall-clock execution time.
+Both configurations produced identical JSON output files.
+
+These results were measured on the development workstation with model
+files already cached. They do not guarantee equivalent performance
+on other machines, including the 42 evaluation hardware.
+
+The thread count can be overridden before starting Python:
 
 ```bash
-uv run python -m benchmarks.run --workers 4 \
-  --output data/output/benchmark-independent.json
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 uv run python -m src
 ```
 
-Each report contains predictions, expected calls, schema and exact-match counts,
-wall time, model forward-pass counts, platform details, and source hashes.
-Elapsed time includes model loading, generation, progress-report writes, and
-worker shutdown; it excludes initial imports/input validation and the final
-report write. `performance_passed` requires a complete batch in less than 300
-seconds. The command exits nonzero if timing, accuracy, or schema validity
-fails. It continues past five minutes to finish measuring accuracy.
+### Inference profiling
 
-`--limit` and `--start` select a subset. A passing subset does not certify all
-160 cases: check `full_corpus_complete`. Four workers load four model instances;
-this measures the parallel benchmark, whereas the normal CLI is sequential.
+The optional `--profile` flag reports execution time, model forward
+passes, and cumulative input tokens for each pipeline stage:
 
-The official 11-prompt run on 2026-09-16 used Qwen/Qwen3-0.6B on CPU with cached
-model files, after removing the example-specific regex hints. GNU `time -v`
-around `make run` measured **173.78 seconds** and **5,200,392 KiB peak RSS
-(4.96 GiB)**. All 11 outputs had valid schemas and correct function names.
-Nine exactly matched the canonical expected arguments. The other two generated
-`([0-9]+)` and `([aeiouAEIOU])`; applying these to their supplied strings gave
-the expected replacements. Thus all 11 supplied examples behaved correctly,
-but only **9/11 were exact argument matches**. This does not prove general
-regex equivalence or accuracy on unseen inputs.
+```bash
+uv run python -m src --profile
+```
 
+Profiling output is written to stderr and does not change the
+generated JSON file.
+
+The baseline 11-request run required 129 model forward passes.
+This metric helps identify expensive requests and distinguish
+function-selection costs from argument-generation costs.
+
+### Constrained decoding trace
+
+The optional `--trace` flag displays token-level decoding decisions:
+
+```bash
+uv run python -m src --trace
+```
+
+Trace events include accepted tokens, rejected candidates, forced
+syntax tokens, and completed JSON values. The trace is written to
+stderr and is intended for debugging and demonstration.
 
 ## Challenges faced
 
