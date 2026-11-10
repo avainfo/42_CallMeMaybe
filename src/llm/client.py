@@ -34,7 +34,8 @@ def load_token_bytes(path: Path) -> dict[int, bytes]:
     if not isinstance(model, dict) or not isinstance(model.get("vocab"), dict):
         raise RuntimeError("Tokenizer vocabulary is missing")
     excluded = {
-        entry["id"] for entry in raw.get("added_tokens", [])
+        entry["id"]
+        for entry in raw.get("added_tokens", [])
         if entry.get("special", False)
     }
     alphabet = byte_alphabet()
@@ -60,11 +61,12 @@ class LLMClient(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     device: str = "cpu"
-    threads: int = Field(default=4, ge=1, le=64)
+    threads: int = Field(default=8, ge=1, le=64)
     max_context_tokens: int = Field(default=8192, ge=128, le=32768)
     _sdk: Any = PrivateAttr(default=None)
     _token_bytes: dict[int, bytes] = PrivateAttr(default_factory=dict)
     _calls: int = PrivateAttr(default=0)
+    _processed_input_tokens: int = PrivateAttr(default=0)
 
     def model_post_init(self, context: Any) -> None:
         """Load Qwen once without importing or reaching into SDK internals."""
@@ -90,6 +92,11 @@ class LLMClient(BaseModel):
         """Count model forward passes for reproducible benchmarks."""
         return self._calls
 
+    @property
+    def processed_input_tokens(self) -> int:
+        """Count input tokens across successful model forward passes."""
+        return self._processed_input_tokens
+
     def encode(self, text: str) -> list[int]:
         """Tokenize through the public SDK and validate the returned shape."""
         try:
@@ -101,7 +108,8 @@ class LLMClient(BaseModel):
             raise RuntimeError(f"LLM tokenization failed: {error}") from error
 
     def logits_for_next_token(
-        self, input_ids: list[int],
+        self,
+        input_ids: list[int],
     ) -> NDArray[np.float64]:
         """Obtain a finite next-token distribution through the public SDK."""
         if len(input_ids) > self.max_context_tokens:
@@ -112,6 +120,7 @@ class LLMClient(BaseModel):
             if logits.ndim != 1 or not np.all(np.isfinite(logits)):
                 raise ValueError("SDK returned invalid or nonfinite logits")
             self._calls += 1
+            self._processed_input_tokens += len(input_ids)
             return logits
         except Exception as error:
             raise RuntimeError(f"LLM inference failed: {error}") from error
