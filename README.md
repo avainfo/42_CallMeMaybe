@@ -14,11 +14,18 @@ The output is serialized strictly and atomically. Malformed input, hostile Unico
 ## Repository Structure
 
 ```text
+
 .
 ├── Makefile
 ├── pyproject.toml
+├── uv.lock
 ├── mypy.ini
 ├── .flake8
+├── benchmarks/
+│   ├── build_corpus.py
+│   ├── cases.json
+│   ├── functions.json
+│   └── run.py
 ├── data/
 │   ├── input/
 │   │   ├── functions_definition.json
@@ -34,14 +41,20 @@ The output is serialized strictly and atomically. Malformed input, hostile Unico
 │   ├── io_utils.py
 │   ├── models.py
 │   ├── decoding/
+│   │   ├── decoder.py
 │   │   ├── grammar.py
-│   │   └── decoder.py
+│   │   └── trace.py
 │   ├── llm/
 │   │   ├── client.py
+│   │   ├── prompts.py
 │   │   └── selector.py
 │   └── validation/
 │       └── parameters.py
 └── tests/
+    ├── fakes.py
+    ├── test_boundaries.py
+    ├── test_corpus.py
+    ├── test_decoder.py
     ├── test_io_utils.py
     ├── test_pipeline.py
     └── test_validation.py
@@ -166,15 +179,28 @@ The output file is a JSON array. Each item contains exactly:
 Example:
 
 ```json
-{
-  "prompt": "What is the sum of 2 and 3?",
-  "name": "fn_add_numbers",
-  "parameters": {
-    "a": 2,
-    "b": 3
+[
+  {
+    "prompt": "What is the sum of 2 and 3?",
+    "name": "fn_add_numbers",
+    "parameters": {
+      "a": 2.0,
+      "b": 3.0
+    }
   }
-}
+]
 ```
+
+For parameters declared as `number`, integer values that can be
+represented exactly as floating-point numbers are normalized to
+Python `float` values before serialization.
+
+Parameters declared as `integer` retain their integer type.
+Boolean values remain distinct from numeric values.
+
+This normalization improves compatibility with evaluators that
+enforce strict Python value types without changing the declared
+parameter schema.
 
 ## Function selection approach
 
@@ -253,13 +279,80 @@ Trace events include accepted tokens, rejected candidates, forced
 syntax tokens, and completed JSON values. The trace is written to
 stderr and is intended for debugging and demonstration.
 
+### Independent benchmark
+
+An independent benchmark corpus contains 160 test cases covering
+different function-calling scenarios, including:
+
+- Unicode and escaped strings.
+- Signed decimals and scientific notation.
+- Reordered arguments and parameter types.
+- Boolean negation.
+- Similar function descriptions.
+
+For a small diagnostic run:
+
+```bash
+uv run python -m benchmarks.run \
+  --limit 3 \
+  --workers 1 \
+  --output data/output/benchmark-sample.json
+```
+
+The `--limit` option selects a subset of the corpus.
+The `--start` option selects the starting case.
+
+The benchmark reports exact-match accuracy, schema validity,
+execution time, and model inference statistics.
+
+A subset result does not establish accuracy or performance
+for the entire 160-case corpus.
+
+Parallel workers load separate model instances and may increase
+memory consumption significantly. The production CLI remains
+sequential and reuses a single model instance.
+
 ## Challenges faced
 
 Qwen ByteLevel tokens can combine punctuation, several fields, or a partial UTF-8 scalar. Prefix validation therefore accepts incomplete but potentially valid numbers and strings while rejecting invalid escapes, control characters, unpaired surrogates, nonfinite numbers, wrong types, duplicate keys, and trailing text. The I/O boundary applies the same discipline to hostile files and model failures and publishes output only after the whole batch succeeds.
 
 ## Testing strategy
 
-`make test` runs 98 fast tests without loading Qwen. They cover every scalar type, signed decimal and scientific number prefixes, Unicode and escaped strings, hostile tokens, wrong schemas, duplicate keys, non-UTF-8 files, atomic output failures, exact benchmark numeric comparisons, the strict five-minute boundary, and a pipeline test with a scripted token-level client. `benchmarks/cases.json` is a separate 160-case oracle corpus; its expected answers are generated from fixed operands and never inferred by production code. The benchmark is the separate real-model check.
+The project includes 108 automated tests, executed with:
+
+```bash
+make test
+```
+
+The test suite runs without loading the Qwen model. It uses
+scripted clients and deterministic test data to verify the
+production logic independently of model inference.
+
+The tests cover:
+
+- Pydantic models and input validation.
+- Exact parameter names and declared scalar types.
+- Signed numbers, decimals, and scientific notation.
+- Unicode strings, JSON escaping, and UTF-8 boundaries.
+- Token-level constrained decoding and grammar enforcement.
+- Invalid tokens, duplicate keys, and malformed JSON.
+- Function selection and argument generation.
+- Safe numerical normalization for declared `number` parameters.
+- Atomic output handling and error reporting.
+- Trace events emitted during constrained decoding.
+- Profiling counters and per-stage metric calculations.
+- Independent benchmark evaluation rules.
+
+The project also includes an independent 160-case corpus in
+`benchmarks/cases.json`, with expected results generated from
+fixed test operands.
+
+Unit tests verify deterministic correctness. Real-model runs
+and moulinette evaluations are performed separately to measure
+semantic accuracy and execution performance.
+
+The latest verified unit-test run passed all 108 tests.
+Flake8 and mypy also completed successfully.
 
 ## Resources
 
