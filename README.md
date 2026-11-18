@@ -139,21 +139,23 @@ This file is a JSON array of available functions. Each function contains:
 Example:
 
 ```json
-{
-  "name": "fn_add_numbers",
-  "description": "Add two numbers together and return their sum.",
-  "parameters": {
-    "a": {
-      "type": "number"
+[
+  {
+    "name": "fn_add_numbers",
+    "description": "Add two numbers together and return their sum.",
+    "parameters": {
+      "a": {
+        "type": "number"
+      },
+      "b": {
+        "type": "number"
+      }
     },
-    "b": {
+    "returns": {
       "type": "number"
     }
-  },
-  "returns": {
-    "type": "number"
   }
-}
+]
 ```
 
 ### `function_calling_tests.json`
@@ -161,9 +163,11 @@ Example:
 This file is a JSON array of user prompts:
 
 ```json
-{
-  "prompt": "What is the sum of 2 and 3?"
-}
+[
+  {
+    "prompt": "What is the sum of 2 and 3?"
+  }
+]
 ```
 
 Both input files are validated with Pydantic models before the pipeline runs.
