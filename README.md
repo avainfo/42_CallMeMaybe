@@ -31,7 +31,7 @@ The output is serialized strictly and atomically. Malformed input, hostile Unico
 │   │   ├── functions_definition.json
 │   │   └── function_calling_tests.json
 │   └── output/
-│       └── function_calling_results.json
+│       └── function_calls.json
 ├── llm_sdk/
 │   └── llm_sdk/
 │       └── __init__.py
@@ -110,7 +110,7 @@ data/input/function_calling_tests.json
 and writes:
 
 ```text
-data/output/function_calling_results.json
+data/output/function_calls.json
 ```
 
 Custom paths are available:
@@ -119,7 +119,7 @@ Custom paths are available:
 uv run python -m src \
   --functions_definition path/to/functions_definition.json \
   --input path/to/function_calling_tests.json \
-  --output path/to/function_calling_results.json
+  --output path/to/function_calls.json
 ```
 
 `make` loads the local model, then generates function names and arguments
