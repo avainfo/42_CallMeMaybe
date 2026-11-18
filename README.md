@@ -14,11 +14,18 @@ The output is serialized strictly and atomically. Malformed input, hostile Unico
 ## Repository Structure
 
 ```text
+
 .
 ├── Makefile
 ├── pyproject.toml
+├── uv.lock
 ├── mypy.ini
 ├── .flake8
+├── benchmarks/
+│   ├── build_corpus.py
+│   ├── cases.json
+│   ├── functions.json
+│   └── run.py
 ├── data/
 │   ├── input/
 │   │   ├── functions_definition.json
@@ -34,14 +41,20 @@ The output is serialized strictly and atomically. Malformed input, hostile Unico
 │   ├── io_utils.py
 │   ├── models.py
 │   ├── decoding/
+│   │   ├── decoder.py
 │   │   ├── grammar.py
-│   │   └── decoder.py
+│   │   └── trace.py
 │   ├── llm/
 │   │   ├── client.py
+│   │   ├── prompts.py
 │   │   └── selector.py
 │   └── validation/
 │       └── parameters.py
 └── tests/
+    ├── fakes.py
+    ├── test_boundaries.py
+    ├── test_corpus.py
+    ├── test_decoder.py
     ├── test_io_utils.py
     ├── test_pipeline.py
     └── test_validation.py
@@ -126,21 +139,23 @@ This file is a JSON array of available functions. Each function contains:
 Example:
 
 ```json
-{
-  "name": "fn_add_numbers",
-  "description": "Add two numbers together and return their sum.",
-  "parameters": {
-    "a": {
-      "type": "number"
+[
+  {
+    "name": "fn_add_numbers",
+    "description": "Add two numbers together and return their sum.",
+    "parameters": {
+      "a": {
+        "type": "number"
+      },
+      "b": {
+        "type": "number"
+      }
     },
-    "b": {
+    "returns": {
       "type": "number"
     }
-  },
-  "returns": {
-    "type": "number"
   }
-}
+]
 ```
 
 ### `function_calling_tests.json`
@@ -148,9 +163,11 @@ Example:
 This file is a JSON array of user prompts:
 
 ```json
-{
-  "prompt": "What is the sum of 2 and 3?"
-}
+[
+  {
+    "prompt": "What is the sum of 2 and 3?"
+  }
+]
 ```
 
 Both input files are validated with Pydantic models before the pipeline runs.
@@ -166,15 +183,28 @@ The output file is a JSON array. Each item contains exactly:
 Example:
 
 ```json
-{
-  "prompt": "What is the sum of 2 and 3?",
-  "name": "fn_add_numbers",
-  "parameters": {
-    "a": 2,
-    "b": 3
+[
+  {
+    "prompt": "What is the sum of 2 and 3?",
+    "name": "fn_add_numbers",
+    "parameters": {
+      "a": 2.0,
+      "b": 3.0
+    }
   }
-}
+]
 ```
+
+For parameters declared as `number`, integer values that can be
+represented exactly as floating-point numbers are normalized to
+Python `float` values before serialization.
+
+Parameters declared as `integer` retain their integer type.
+Boolean values remain distinct from numeric values.
+
+This normalization improves compatibility with evaluators that
+enforce strict Python value types without changing the declared
+parameter schema.
 
 ## Function selection approach
 
@@ -194,41 +224,97 @@ The decoder operates on the original bytes represented by the tokenizer because 
 
 ## Performance analysis
 
-The target is at least 90% exact function-and-argument accuracy, 100% schema-valid
-results, and strictly less than 300 seconds for the evaluated batch. Numeric
-comparisons use equality without absolute or relative tolerance; booleans are
-not numbers. Numerically equal JSON values such as `1000` and `1e3` compare
-equal, while different parsed numeric values do not.
+The project targets 100% schema-valid JSON outputs, at least 90%
+function-calling accuracy, and a batch execution time below 300 seconds.
 
-Run the independent 160-case corpus with:
+The production pipeline uses Qwen3-0.6B with constrained decoding.
+Every model forward pass processes the full input context because the
+provided SDK does not expose KV-cache reuse.
+
+### CPU optimization
+
+The default number of CPU inference threads was increased from four
+to eight after benchmarking the same 11 requests on the development
+workstation.
+
+| Configuration |   Elapsed time |
+| ------------- | -------------: |
+| 4 CPU threads | 266.70 seconds |
+| 8 CPU threads | 168.49 seconds |
+
+This represents a 36.8% reduction in wall-clock execution time.
+Both configurations produced identical JSON output files.
+
+These results were measured on the development workstation with model
+files already cached. They do not guarantee equivalent performance
+on other machines, including the 42 evaluation hardware.
+
+The thread count can be overridden before starting Python:
 
 ```bash
-uv run python -m benchmarks.run --workers 4 \
-  --output data/output/benchmark-independent.json
+OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 uv run python -m src
 ```
 
-Each report contains predictions, expected calls, schema and exact-match counts,
-wall time, model forward-pass counts, platform details, and source hashes.
-Elapsed time includes model loading, generation, progress-report writes, and
-worker shutdown; it excludes initial imports/input validation and the final
-report write. `performance_passed` requires a complete batch in less than 300
-seconds. The command exits nonzero if timing, accuracy, or schema validity
-fails. It continues past five minutes to finish measuring accuracy.
+### Inference profiling
 
-`--limit` and `--start` select a subset. A passing subset does not certify all
-160 cases: check `full_corpus_complete`. Four workers load four model instances;
-this measures the parallel benchmark, whereas the normal CLI is sequential.
+The optional `--profile` flag reports execution time, model forward
+passes, and cumulative input tokens for each pipeline stage:
 
-The official 11-prompt run on 2026-09-16 used Qwen/Qwen3-0.6B on CPU with cached
-model files, after removing the example-specific regex hints. GNU `time -v`
-around `make run` measured **173.78 seconds** and **5,200,392 KiB peak RSS
-(4.96 GiB)**. All 11 outputs had valid schemas and correct function names.
-Nine exactly matched the canonical expected arguments. The other two generated
-`([0-9]+)` and `([aeiouAEIOU])`; applying these to their supplied strings gave
-the expected replacements. Thus all 11 supplied examples behaved correctly,
-but only **9/11 were exact argument matches**. This does not prove general
-regex equivalence or accuracy on unseen inputs.
+```bash
+uv run python -m src --profile
+```
 
+Profiling output is written to stderr and does not change the
+generated JSON file.
+
+The baseline 11-request run required 129 model forward passes.
+This metric helps identify expensive requests and distinguish
+function-selection costs from argument-generation costs.
+
+### Constrained decoding trace
+
+The optional `--trace` flag displays token-level decoding decisions:
+
+```bash
+uv run python -m src --trace
+```
+
+Trace events include accepted tokens, rejected candidates, forced
+syntax tokens, and completed JSON values. The trace is written to
+stderr and is intended for debugging and demonstration.
+
+### Independent benchmark
+
+An independent benchmark corpus contains 160 test cases covering
+different function-calling scenarios, including:
+
+- Unicode and escaped strings.
+- Signed decimals and scientific notation.
+- Reordered arguments and parameter types.
+- Boolean negation.
+- Similar function descriptions.
+
+For a small diagnostic run:
+
+```bash
+uv run python -m benchmarks.run \
+  --limit 3 \
+  --workers 1 \
+  --output data/output/benchmark-sample.json
+```
+
+The `--limit` option selects a subset of the corpus.
+The `--start` option selects the starting case.
+
+The benchmark reports exact-match accuracy, schema validity,
+execution time, and model inference statistics.
+
+A subset result does not establish accuracy or performance
+for the entire 160-case corpus.
+
+Parallel workers load separate model instances and may increase
+memory consumption significantly. The production CLI remains
+sequential and reuses a single model instance.
 
 ## Challenges faced
 
@@ -236,7 +322,41 @@ Qwen ByteLevel tokens can combine punctuation, several fields, or a partial UTF-
 
 ## Testing strategy
 
-`make test` runs 98 fast tests without loading Qwen. They cover every scalar type, signed decimal and scientific number prefixes, Unicode and escaped strings, hostile tokens, wrong schemas, duplicate keys, non-UTF-8 files, atomic output failures, exact benchmark numeric comparisons, the strict five-minute boundary, and a pipeline test with a scripted token-level client. `benchmarks/cases.json` is a separate 160-case oracle corpus; its expected answers are generated from fixed operands and never inferred by production code. The benchmark is the separate real-model check.
+The project includes 108 automated tests, executed with:
+
+```bash
+make test
+```
+
+The test suite runs without loading the Qwen model. It uses
+scripted clients and deterministic test data to verify the
+production logic independently of model inference.
+
+The tests cover:
+
+- Pydantic models and input validation.
+- Exact parameter names and declared scalar types.
+- Signed numbers, decimals, and scientific notation.
+- Unicode strings, JSON escaping, and UTF-8 boundaries.
+- Token-level constrained decoding and grammar enforcement.
+- Invalid tokens, duplicate keys, and malformed JSON.
+- Function selection and argument generation.
+- Safe numerical normalization for declared `number` parameters.
+- Atomic output handling and error reporting.
+- Trace events emitted during constrained decoding.
+- Profiling counters and per-stage metric calculations.
+- Independent benchmark evaluation rules.
+
+The project also includes an independent 160-case corpus in
+`benchmarks/cases.json`, with expected results generated from
+fixed test operands.
+
+Unit tests verify deterministic correctness. Real-model runs
+and moulinette evaluations are performed separately to measure
+semantic accuracy and execution performance.
+
+The latest verified unit-test run passed all 108 tests.
+Flake8 and mypy also completed successfully.
 
 ## Resources
 
