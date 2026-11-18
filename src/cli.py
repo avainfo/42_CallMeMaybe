@@ -15,7 +15,7 @@ from src.validation.parameters import normalize_parameters, validate_parameters
 
 DEFAULT_FUNCTIONS_PATH = Path("data/input/functions_definition.json")
 DEFAULT_INPUT_PATH = Path("data/input/function_calling_tests.json")
-DEFAULT_OUTPUT_PATH = Path("data/output/function_calling_results.json")
+DEFAULT_OUTPUT_PATH = Path("data/output/function_calls.json")
 ClientFactory = Callable[[], Any]
 Selector = Callable[..., FunctionDefinition]
 Generator = Callable[..., dict[str, ParameterValue]]
