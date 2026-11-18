@@ -8,6 +8,7 @@ def format_trace_event(
     data: bytes,
     tk_id: int | None,
 ) -> str:
+    """Format a decoding event without losing raw token bytes."""
     if kind == "complete":
         return f"[trace] COMPLETE json={data!r}"
 
