@@ -12,10 +12,19 @@ from src.io_utils import read_json, strict_loads, write_json
 from src.models import FunctionDefinitions
 
 
-@pytest.mark.parametrize("text", [
-    "NaN", "Infinity", "-Infinity", "1e999", '"\\ud800"',
-    '{"a": 1, "a": 2}', "9" * 5000, "[" * 2000,
-])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "NaN",
+        "Infinity",
+        "-Infinity",
+        "1e999",
+        '"\\ud800"',
+        '{"a": 1, "a": 2}',
+        "9" * 5000,
+        "[" * 2000,
+    ],
+)
 def test_hostile_json_is_rejected(text: str, tmp_path: Path) -> None:
     """Turn invalid constants, Unicode, duplicate keys and resource
     abuse into errors."""
@@ -34,10 +43,11 @@ def test_non_utf8_file_is_rejected(payload: bytes, tmp_path: Path) -> None:
         read_json(path)
 
 
-@pytest.mark.parametrize("data", [float("nan"), float("inf"),
-                                  float("-inf"), "\ud800", 10 ** 5000],
-                         ids=["nan", "inf", "negative-inf",
-                              "surrogate", "huge"])
+@pytest.mark.parametrize(
+    "data",
+    [float("nan"), float("inf"), float("-inf"), "\ud800", 10**5000],
+    ids=["nan", "inf", "negative-inf", "surrogate", "huge"],
+)
 def test_failed_output_keeps_previous_file(data: Any, tmp_path: Path) -> None:
     """An invalid result cannot truncate a previous successfully
     written file."""
@@ -57,18 +67,26 @@ def test_write_round_trip_unicode_and_finite_numbers(tmp_path: Path) -> None:
     assert strict_loads(path.read_text()) == data
 
 
-@pytest.mark.parametrize("error", [
-    UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad input"),
-    UnicodeEncodeError("utf-8", "\ud800", 0, 1, "bad output"),
-    ValueError("huge integer"), OSError("model unavailable"),
-    ImportError("SDK missing"), MemoryError("model allocation failed"),
-    RuntimeError("inference failed"),
-])
+@pytest.mark.parametrize(
+    "error",
+    [
+        UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad input"),
+        UnicodeEncodeError("utf-8", "\ud800", 0, 1, "bad output"),
+        ValueError("huge integer"),
+        OSError("model unavailable"),
+        ImportError("SDK missing"),
+        MemoryError("model allocation failed"),
+        RuntimeError("inference failed"),
+    ],
+)
 def test_cli_error_boundary(
-    error: Exception, monkeypatch: Any, capsys: Any,
+    error: Exception,
+    monkeypatch: Any,
+    capsys: Any,
 ) -> None:
     """Every catchable pipeline failure gets Error and status 1, no
     traceback."""
+
     def fail() -> int:
         """Simulate a failure at any pipeline boundary."""
         raise error
@@ -93,8 +111,13 @@ def test_empty_batch_does_not_load_model(tmp_path: Path) -> None:
         """Fail the test if model initialization is attempted."""
         raise AssertionError("Model should not load")
 
-    assert cli.run(["--input", str(inputs), "--output", str(output)],
-                   client_factory=forbidden) == 0
+    assert (
+        cli.run(
+            ["--input", str(inputs), "--output", str(output)],
+            client_factory=forbidden,
+        )
+        == 0
+    )
     assert json.loads(output.read_text()) == []
 
 
@@ -102,7 +125,9 @@ def test_catalogue_validation() -> None:
     """Reject empty catalogues, duplicate names and unsupported
     scalar types."""
     definition = {
-        "name": "arbitrary", "description": "Description", "parameters": {},
+        "name": "arbitrary",
+        "description": "Description",
+        "parameters": {},
         "returns": {"type": "string"},
     }
     with pytest.raises(ValidationError, match="between 1 and 128"):
@@ -115,7 +140,8 @@ def test_catalogue_validation() -> None:
 
 
 def test_io_failure_preserves_destination(
-    tmp_path: Path, monkeypatch: Any,
+    tmp_path: Path,
+    monkeypatch: Any,
 ) -> None:
     """Clean the temporary file when an atomic replace fails."""
     path = tmp_path / "output.json"
@@ -130,3 +156,10 @@ def test_io_failure_preserves_destination(
         write_json(path, {"valid": True})
     assert path.read_text() == "old"
     assert list(tmp_path.iterdir()) == [path]
+
+
+def test_v17_default_output_path() -> None:
+    """Use the exact default output path required by subject v1.7."""
+    args = cli.build_parser().parse_args([])
+
+    assert args.output == Path("data/output/function_calls.json")
