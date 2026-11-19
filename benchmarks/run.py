@@ -132,7 +132,7 @@ def evaluate_case(
     functions: list[FunctionDefinition],
     raw: Any,
 ) -> dict[str, Any]:
-    """Record a prediction, latency and errors without consulting its label."""
+    """Record prediction accuracy, phase timings and model calls."""
     if _CLIENT is None:
         raise RuntimeError("Benchmark worker is not initialized")
 
@@ -140,9 +140,36 @@ def evaluate_case(
     before = time.perf_counter()
     calls = _CLIENT.calls
 
+    entry.update(
+        selection_seconds=0.0,
+        arguments_seconds=0.0,
+        selection_model_calls=0,
+        arguments_model_calls=0,
+    )
+
     try:
-        function = select_function(case["prompt"], functions, _CLIENT)
-        parameters = generate_parameters(case["prompt"], function, _CLIENT)
+        selection_start = time.perf_counter()
+        selection_calls_before = _CLIENT.calls
+
+        try:
+            function = select_function(case["prompt"], functions, _CLIENT)
+        finally:
+            entry["selection_seconds"] = time.perf_counter() - selection_start
+            entry["selection_model_calls"] = (
+                _CLIENT.calls - selection_calls_before
+            )
+
+        arguments_start = time.perf_counter()
+        arguments_calls_before = _CLIENT.calls
+
+        try:
+            parameters = generate_parameters(case["prompt"], function, _CLIENT)
+        finally:
+            entry["arguments_seconds"] = time.perf_counter() - arguments_start
+            entry["arguments_model_calls"] = (
+                _CLIENT.calls - arguments_calls_before
+            )
+
         actual = {"name": function.name, "parameters": parameters}
 
         entry.update(

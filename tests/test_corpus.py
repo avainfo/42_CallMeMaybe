@@ -12,6 +12,8 @@ from benchmarks.run import (
     same_value,
     schema_valid,
 )
+from types import SimpleNamespace
+from benchmarks import run as benchmark_run
 from src.io_utils import read_json
 
 
@@ -124,3 +126,62 @@ def test_regex_functional_match_on_source() -> None:
     }
 
     assert not functional_match_on_source(unicode_actual, unicode_expected)
+
+
+def test_evaluate_case_profiles_both_phases(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Track phase calls, including when argument generation fails."""
+
+    class FakeClient:
+        calls = 0
+
+    client = FakeClient()
+    monkeypatch.setattr(benchmark_run, "_CLIENT", client)
+
+    def fake_select(*_args: Any) -> SimpleNamespace:
+        client.calls += 3
+        return SimpleNamespace(name="echo")
+
+    def fake_generate(*_args: Any) -> dict[str, str]:
+        client.calls += 5
+        return {"text": "hello"}
+
+    monkeypatch.setattr(benchmark_run, "select_function", fake_select)
+    monkeypatch.setattr(benchmark_run, "generate_parameters", fake_generate)
+    monkeypatch.setattr(benchmark_run, "schema_valid", lambda *_args: True)
+
+    case: dict[str, Any] = {
+        "id": "profile-test",
+        "prompt": "Say hello",
+        "expected": {
+            "name": "echo",
+            "parameters": {"text": "hello"},
+        },
+    }
+
+    result = benchmark_run.evaluate_case(case, [], None)
+
+    assert result["exact_correct"]
+    assert result["functional_correct"]
+    assert result["selection_model_calls"] == 3
+    assert result["arguments_model_calls"] == 5
+    assert result["model_calls"] == 8
+    assert result["selection_seconds"] >= 0
+    assert result["arguments_seconds"] >= 0
+
+    def failing_generate(*_args: Any) -> dict[str, str]:
+        client.calls += 2
+        raise RuntimeError("forced failure")
+
+    monkeypatch.setattr(benchmark_run, "generate_parameters", failing_generate)
+
+    failed = benchmark_run.evaluate_case(case, [], None)
+
+    assert failed["error"] == "forced failure"
+    assert not failed["exact_correct"]
+    assert not failed["functional_correct"]
+    assert failed["selection_model_calls"] == 3
+    assert failed["arguments_model_calls"] == 2
+    assert failed["model_calls"] == 5
+    assert failed["arguments_seconds"] >= 0
