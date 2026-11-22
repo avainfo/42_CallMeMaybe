@@ -322,7 +322,7 @@ Qwen ByteLevel tokens can combine punctuation, several fields, or a partial UTF-
 
 ## Testing strategy
 
-The project includes 108 automated tests, executed with:
+The project includes 112 automated tests, executed with:
 
 ```bash
 make test
@@ -355,7 +355,7 @@ Unit tests verify deterministic correctness. Real-model runs
 and moulinette evaluations are performed separately to measure
 semantic accuracy and execution performance.
 
-The latest verified unit-test run passed all 108 tests.
+The latest verified unit-test run passed all 112 tests.
 Flake8 and mypy also completed successfully.
 
 ## Resources
