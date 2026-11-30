@@ -222,6 +222,8 @@ Pydantic validates the input catalogue and output model. The independent validat
 
 The decoder operates on the original bytes represented by the tokenizer because a ByteLevel token may contain punctuation, several JSON characters, or part of a UTF-8 sequence. The grammar is compiled from the selected Pydantic schema and keeps required keys in definition order, which makes the state finite and reviewable. Structural bytes are forced when there is one legal continuation; otherwise the model's highest-scoring token is selected after invalid tokens have been masked. The SDK remains untouched and production code uses only its public API.
 
+Whitespace-only tokens are rejected outside JSON strings to prevent generation steps that do not advance the JSON structure. Whitespace inside string values is preserved and checked by the grammar.
+
 ## Performance analysis
 
 The project targets 100% schema-valid JSON outputs, at least 90%
