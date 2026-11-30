@@ -14,6 +14,22 @@ Grammar = ObjectGrammar | ChoiceGrammar
 TraceCallback = Callable[[str, bytes, int | None], None]
 
 
+def inside_json_string(data: bytes) -> bool:
+    """Determine whether a JSON prefix ends inside a string."""
+    inside = False
+    escaped = False
+
+    for byte in data:
+        if escaped:
+            escaped = False
+        elif inside and byte == 92:
+            escaped = True
+        elif byte == 34:
+            inside = not inside
+
+    return inside
+
+
 class ConstrainedDecoder(BaseModel):
     """Enforce the grammar before appending each model-selected token."""
 
@@ -65,10 +81,13 @@ class ConstrainedDecoder(BaseModel):
                 if logits.ndim != 1 or not np.all(np.isfinite(logits)):
                     raise RuntimeError("Invalid model logits")
                 rejected = 0
+                inside_string = inside_json_string(output)
                 for token_id in np.argsort(-logits, kind="stable"):
                     index = int(token_id)
                     piece = client.token_bytes.get(index)
                     if piece is None:
+                        continue
+                    if not inside_string and not piece.strip(b" \t\r\n"):
                         continue
                     if len(output) + len(piece) > self.max_bytes:
                         continue
